@@ -384,9 +384,9 @@ numbers of dropped rows are Spark's own:
 
 ```bash
 docker run --rm -v "$PWD/examples/11-kafka-markets/spark:/jobs:ro" \
-  ghcr.io/archistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_bars_stream.py
+  ghcr.io/karchistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_bars_stream.py
 docker run --rm -v "$PWD/examples/11-kafka-markets/spark:/jobs:ro" \
-  ghcr.io/archistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_reconcile.py
+  ghcr.io/karchistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_reconcile.py
 ```
 
 ## Experiments

@@ -1,7 +1,7 @@
 """Local test of bars_stream.py's pipelines (no Kafka, no Polaris): run it in the platform image.
 
   docker run --rm -v "$PWD/examples/11-kafka-markets/spark:/jobs:ro" \
-    ghcr.io/archistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_bars_stream.py
+    ghcr.io/karchistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_bars_stream.py
 
 Trades arrive as text files (the Kafka `value`), the bars go to an Iceberg table in a local
 Hadoop catalog, and the second query's Kafka records are collected by foreachBatch. The

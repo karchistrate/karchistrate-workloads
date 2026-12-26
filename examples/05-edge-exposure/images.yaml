@@ -3,7 +3,7 @@
 # the digest (scripts/images/pin.sh examples/05-edge-exposure).
 images:
   - name: edge-mcp
-    repository: ghcr.io/archistrate/workloads/examples/05-edge-exposure/edge-mcp
+    repository: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp
     context: .
     dockerfile: examples/05-edge-exposure/Dockerfile
     inputs:

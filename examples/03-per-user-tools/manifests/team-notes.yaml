@@ -54,7 +54,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: team-notes
-          image: ghcr.io/archistrate/workloads/examples/03-per-user-tools/team-notes
+          image: ghcr.io/karchistrate/workloads/examples/03-per-user-tools/team-notes
           env:
             - name: POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}

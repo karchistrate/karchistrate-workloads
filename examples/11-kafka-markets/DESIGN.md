@@ -1231,7 +1231,7 @@ examples/11-kafka-markets/
                results/<id>/<UTC>.md (generated; selected ones are quoted in LAB.md)
 ```
 
-* **Images (ADR 0002).** `ghcr.io/archistrate/workloads/examples/11-kafka-markets/services` holds all the Rust
+* **Images (ADR 0002).** `ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services` holds all the Rust
   service binaries; `…/kafka-console` holds the BFF and the SPA. Both are multi-arch, built on native amd64 and arm64
   runners, and digest-pinned in `manifests/kustomization.yaml`.
 * **Rust workspace.** K.1 adds the root `Cargo.toml` workspace (§3.2 of the plan), so CI's existing cargo gate turns

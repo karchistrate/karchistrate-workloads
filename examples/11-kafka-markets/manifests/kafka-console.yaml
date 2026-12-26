@@ -44,7 +44,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: kafka-console
-          image: ghcr.io/archistrate/workloads/examples/11-kafka-markets/kafka-console
+          image: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/kafka-console
           env:
             - {name: EX11_LOG_FORMAT, value: json}
             - name: CONSOLE_OIDC_ISSUER
@@ -66,7 +66,7 @@ spec:
             - {name: CONSOLE_AUDITOR_URL, value: "http://market-auditor:8080"}
             # K.5a: the Spark bars stream the Lab starts (platform image, jobs ConfigMap
             # ex11-spark-jobs) and the read-only Iceberg view in Polaris.
-            - {name: CONSOLE_SPARK_IMAGE, value: "ghcr.io/archistrate/images/spark:4.0.4-1"}
+            - {name: CONSOLE_SPARK_IMAGE, value: "ghcr.io/karchistrate/images/spark:4.0.4-1"}
             # The bars stream and the reconcile runs together (K.5b): about 2.8 GiB each (DESIGN §8).
             - {name: CONSOLE_SPARK_MAX_CONCURRENT, value: "1"}
             - {name: CONSOLE_POLARIS_URL, value: "http://polaris.polaris.svc.cluster.local:8181"}

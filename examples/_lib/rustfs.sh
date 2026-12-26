@@ -16,14 +16,14 @@
 #   ex_rustfs_leftovers <bucket> <sa...>   one line per bucket or policy still present
 #   ex_rustfs_ls <bucket> <prefix>         the objects under <prefix>, one per line (as root)
 #
-#   EX_RUSTFS_NAMESPACE  rustfs    EX_RUSTFS_IMAGE  ghcr.io/archistrate/images/rc:v0.1.38
+#   EX_RUSTFS_NAMESPACE  rustfs    EX_RUSTFS_IMAGE  ghcr.io/karchistrate/images/rc:v0.1.38
 # ---------------------------------------------------------------------------
 
 # shellcheck source=config.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
 : "${EX_RUSTFS_NAMESPACE:=rustfs}"
-: "${EX_RUSTFS_IMAGE:=ghcr.io/archistrate/images/rc:v0.1.38}"
+: "${EX_RUSTFS_IMAGE:=ghcr.io/karchistrate/images/rc:v0.1.38}"
 : "${EX_RUSTFS_ENDPOINT:=https://rustfs-svc.rustfs.svc.cluster.local:9000}"
 
 # _ex_rustfs_run <script>: run <script> (sh) in an rc pod with alias `root`; prints its log.

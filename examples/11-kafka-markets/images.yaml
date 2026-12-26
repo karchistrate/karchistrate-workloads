@@ -3,7 +3,7 @@
 # the digest (scripts/images/pin.sh examples/11-kafka-markets).
 images:
   - name: services
-    repository: ghcr.io/archistrate/workloads/examples/11-kafka-markets/services
+    repository: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services
     context: .
     dockerfile: examples/11-kafka-markets/services.Dockerfile
     inputs:
@@ -15,7 +15,7 @@ images:
       - examples/11-kafka-markets/services.Dockerfile
   # The console: Rust BFF + the built SPA. UI-only changes retag only this image.
   - name: kafka-console
-    repository: ghcr.io/archistrate/workloads/examples/11-kafka-markets/kafka-console
+    repository: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/kafka-console
     context: .
     dockerfile: examples/11-kafka-markets/console.Dockerfile
     inputs:
@@ -34,7 +34,7 @@ images:
       - examples/11-kafka-markets/console.Dockerfile
   # Kafka Connect with ClickHouse's sink connector (K.7b), next to Strimzi's operator.
   - name: connect
-    repository: ghcr.io/archistrate/workloads/examples/11-kafka-markets/connect
+    repository: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/connect
     context: .
     dockerfile: examples/11-kafka-markets/connect.Dockerfile
     inputs:

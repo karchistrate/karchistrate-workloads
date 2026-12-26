@@ -1,7 +1,7 @@
 """Local test of reconcile.py and bars_batch.py (no Kafka, no Polaris, no S3): run it in the platform image.
 
   docker run --rm -v "$PWD/examples/11-kafka-markets/spark:/jobs:ro" \
-    ghcr.io/archistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_reconcile.py
+    ghcr.io/karchistrate/images/spark:4.0.4-1 /opt/spark/bin/spark-submit /jobs/test_reconcile.py
 
 The stream is the real bars query with the real ledger, so the watermarks and the numbers of
 dropped rows are Spark's. Trades arrive as text files; a line's Kafka partition and offset are

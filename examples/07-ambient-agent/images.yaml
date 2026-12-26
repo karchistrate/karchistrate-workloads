@@ -3,7 +3,7 @@
 # the digest (scripts/images/pin.sh examples/07-ambient-agent).
 images:
   - name: waker
-    repository: ghcr.io/archistrate/workloads/examples/07-ambient-agent/waker
+    repository: ghcr.io/karchistrate/workloads/examples/07-ambient-agent/waker
     context: .
     dockerfile: examples/07-ambient-agent/Dockerfile
     inputs:

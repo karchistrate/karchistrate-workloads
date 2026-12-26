@@ -31,7 +31,7 @@ AGENT_URL="$GATEWAY_URL/agents/$AGENT_REF"
 # The platform's grants for this example (kagent tier, manifests/agent-callers.yaml).
 ROUTE_NAMESPACE="kagent-system"
 ROUTE="agent-caller-$EX_NAMESPACE"
-IMAGE_REPO="ghcr.io/archistrate/workloads/examples/$EX_NAME/waker"
+IMAGE_REPO="ghcr.io/karchistrate/workloads/examples/$EX_NAME/waker"
 
 # Identities: Keycloak client = KafkaUser = ex-07-ambient-agent-<component>. The secret
 # lives in Secret <client>-oidc-client in `keycloak` (the CR's secretRef) and in Secret

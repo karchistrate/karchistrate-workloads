@@ -48,7 +48,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: market-sim
-          image: ghcr.io/archistrate/workloads/examples/11-kafka-markets/services
+          image: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services
           args: ["--sink", "kafka"]
           env:
             - name: EX11_INSTANCE

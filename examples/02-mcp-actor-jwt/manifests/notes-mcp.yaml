@@ -54,7 +54,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: notes-mcp
-          image: ghcr.io/archistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp
+          image: ghcr.io/karchistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp
           env:
             - name: POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}

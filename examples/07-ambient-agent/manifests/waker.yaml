@@ -53,7 +53,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: waker
-          image: ghcr.io/archistrate/workloads/examples/07-ambient-agent/waker
+          image: ghcr.io/karchistrate/workloads/examples/07-ambient-agent/waker
           args: [serve]
           env:
             - name: WAKER_AGENT_URL

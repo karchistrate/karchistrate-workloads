@@ -3,7 +3,7 @@
 # the digest (scripts/images/pin.sh examples/02-mcp-actor-jwt).
 images:
   - name: notes-mcp
-    repository: ghcr.io/archistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp
+    repository: ghcr.io/karchistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp
     context: .
     dockerfile: examples/02-mcp-actor-jwt/Dockerfile
     inputs:

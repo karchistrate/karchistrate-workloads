@@ -52,7 +52,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: edge-mcp
-          image: ghcr.io/archistrate/workloads/examples/05-edge-exposure/edge-mcp
+          image: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp
           env:
             - name: POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
