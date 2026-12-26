@@ -1,5 +1,7 @@
 # 11-kafka-markets: a Kafka streaming lab
 
+> **Running an experiment?** Go to [LAB.md](LAB.md). You need nothing else.
+
 **What it proves (K.1):** a deterministic market-data generator, `market-sim`, produces trades, quotes and reference
 data into Kafka **as its own least-privilege identity** from an application namespace the platform admits by name
 (platform ADR 0010). Each `security_id` always lands on the partition Java's default partitioner picks, and the
@@ -391,7 +393,8 @@ docker run --rm -v "$PWD/examples/11-kafka-markets/spark:/jobs:ro" \
 
 ## Experiments
 
-**[LAB.md](LAB.md) is the lab guide:** the questions by theme, how to run them and what to do with the results.
+**To run one, follow [LAB.md](LAB.md):** the steps, and a card per experiment. The rest of this section is about what
+the scripts are made of.
 
 Each script makes a prediction, drives the lab through the console's API as the admin throwaway user (the same calls
 as the Lab area, so each step is audited and marked on the timeline), collects its own evidence and writes
@@ -399,48 +402,13 @@ as the Lab area, so each step is audited and marked on the timeline), collects i
 Production takeaway), the lag samples as `.csv` and the evidence as `.json` (DESIGN §11.1). The levers are in
 [experiments/lib.sh](experiments/lib.sh), what the K.6 scripts share in
 [experiments/framework.sh](experiments/framework.sh), the broker faults and the way back in
-[experiments/brokers.sh](experiments/brokers.sh). Results are not committed; LAB.md quotes the runs worth keeping.
-
-```bash
-examples/11-kafka-markets/experiments/run-all.sh groups     # a theme: groups delivery replay backpressure state admin
-examples/11-kafka-markets/experiments/run-all.sh B2 S4      # or single experiments
-examples/11-kafka-markets/experiments/run-all.sh pipelines  # A3: needs ClickHouse and Kafka Connect
-examples/11-kafka-markets/experiments/D6.sh --help
-```
+[experiments/brokers.sh](experiments/brokers.sh). Results are not committed; [RUNS.md](RUNS.md) quotes the runs worth
+keeping.
 
 They need what `verify.sh` needs, plus the right to patch the example's `KafkaUser` (B2, B3) and Keycloak's admin
-(A2). Everything they change is restored when they exit.
-
-**D1, D2, O1, O2 and O4 stop brokers of the shared Kafka cluster** (K.6b, DESIGN §8). They refuse to run without
-`EX11_DISRUPTIVE=1`, are never part of a plain `run-all.sh`, and need cluster-admin rights: they delete broker pods,
-cordon nodes, exec into brokers and (O2) switch Cruise Control with the platform's `scripts/kafka/cruise-control.sh`.
-
-```bash
-EX11_DISRUPTIVE=1 examples/11-kafka-markets/experiments/run-all.sh brokers    # ends with a check of the cluster
-examples/11-kafka-markets/experiments/restore-brokers.sh --check              # that check at any time; without --check it repairs
-```
-
-**A3 crashes the ingestion paths** (K.7b). Its default run stays inside the example. With `EX11_DISRUPTIVE=1` it also cuts
-one shared ClickHouse server off from the brokers for a minute, which stops every application's Kafka tables on that
-server; ClickHouse itself isn't restarted. At the end it removes the rows it made appear twice.
-
-**G6, stop one of two consumers** (DESIGN §11.1): 100,000 events into a fresh 6-partition scratch topic,
-`lab-consumer-0` and `-1` in a fresh group (cooperative-sticky, auto-commit 5 s, 2 ms per record), the variant on
-`-1` at t = 30 s, `-1` started again at t = 60 s, then the reassignments, the lag per partition (every 2 s, with a
-sparkline per partition), the duplicates and the gaps. It exits non-zero on a gap or duplicates beyond the
-variant's bound (about 0 for a stop or a pause, one auto-commit interval for a crash).
-
-```bash
-examples/11-kafka-markets/experiments/G6.sh                       # --variant stop
-examples/11-kafka-markets/experiments/G6.sh --variant crash       # moves only after session.timeout.ms (45 s)
-examples/11-kafka-markets/experiments/G6.sh --variant pause       # no move: the lag of -1's partitions stays
-examples/11-kafka-markets/experiments/G6.sh --variant static      # a static member returns in time: no move
-examples/11-kafka-markets/experiments/G6.sh --variant static --protocol consumer   # KIP-848
-```
-
-A run takes 2–4 minutes; afterwards it resets both instances' overrides and deletes its topic (`--keep` keeps them).
-Its group stays until `teardown.sh` (or verify's cleanup). The same run by hand: the walkthrough in the Lab
-consumers panel.
+(A2). Everything they change is restored when they exit. D1, D2, O1, O2 and O4 stop brokers of the shared Kafka
+cluster (K.6b, DESIGN §8): they delete broker pods, cordon nodes, exec into brokers and (O2) switch Cruise Control with
+the platform's `scripts/kafka/cruise-control.sh`.
 
 ### Expected `verify.sh` output
 
