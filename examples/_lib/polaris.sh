@@ -26,7 +26,7 @@
 #   ex_polaris_leftovers <ns> <grant...>  one line per object still present
 #
 #   EX_POLARIS_NAMESPACE polaris   EX_POLARIS_CATALOG lakehouse
-#   EX_POLARIS_IMAGE ghcr.io/archistrate/images/python:3.13-slim
+#   EX_POLARIS_IMAGE ghcr.io/karchistrate/images/python:3.13-slim
 #   EX_POLARIS_WAREHOUSE lakehouse/warehouse (bucket/prefix of the catalog's base location)
 # Needs _lib/keycloak.sh and _lib/rustfs.sh sourced first.
 # ---------------------------------------------------------------------------
@@ -37,7 +37,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 : "${EX_POLARIS_NAMESPACE:=polaris}"
 : "${EX_POLARIS_CATALOG:=lakehouse}"
 : "${EX_POLARIS_URL:=http://polaris.polaris.svc.cluster.local:8181}"
-: "${EX_POLARIS_IMAGE:=ghcr.io/archistrate/images/python:3.13-slim}"
+: "${EX_POLARIS_IMAGE:=ghcr.io/karchistrate/images/python:3.13-slim}"
 : "${EX_POLARIS_WAREHOUSE:=lakehouse/warehouse}"
 _EX_POLARIS_PY="$(dirname "${BASH_SOURCE[0]}")/polaris.py"
 

@@ -33,7 +33,7 @@ spec:
   replicas: 1
   # The platform's mirror of the Substrate worker (same release as its substrate
   # tier: archistrate-platform infrastructure/images/substrate/images.yaml).
-  workerImage: ghcr.io/archistrate/images/ateworker-gvisor:v1.0.1
+  workerImage: ghcr.io/karchistrate/images/ateworker-gvisor:v1.0.1
   sandboxClasses:
     - name: gvisor
       configRef:

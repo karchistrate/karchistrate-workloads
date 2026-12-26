@@ -63,7 +63,7 @@ spec:
       archiveLocation: {archiveLogs: false}
       retryStrategy: {limit: "3", retryPolicy: Always, backoff: {duration: 5s, factor: "2"}}
       container:
-        image: ghcr.io/archistrate/workloads/examples/08-approval-gate/approval-gate
+        image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate
         command: [/usr/local/bin/approval-gate, notify]
         env:
           - {name: GATE_NAMESPACE, value: ex-08-approval-gate-workflows}
@@ -104,7 +104,7 @@ spec:
       serviceAccountName: gate-publish
       archiveLocation: {archiveLogs: false}
       container:
-        image: ghcr.io/archistrate/workloads/examples/08-approval-gate/approval-gate
+        image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate
         command: [/usr/local/bin/approval-gate, publish]
         env:
           - {name: GATE_NAMESPACE, value: ex-08-approval-gate-workflows}

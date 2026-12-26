@@ -50,7 +50,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: lake-sink
-          image: ghcr.io/archistrate/workloads/examples/11-kafka-markets/services
+          image: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services
           command: ["/usr/local/bin/lake-sink"]
           env:
             - name: EX11_INSTANCE

@@ -38,8 +38,8 @@ reader_group() {
   esac
 }
 
-IMAGE_REPO="ghcr.io/archistrate/workloads/examples/11-kafka-markets/services"
-CONSOLE_IMAGE_REPO="ghcr.io/archistrate/workloads/examples/11-kafka-markets/kafka-console"
+IMAGE_REPO="ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services"
+CONSOLE_IMAGE_REPO="ghcr.io/karchistrate/workloads/examples/11-kafka-markets/kafka-console"
 JOB_CA_SECRET="ex11-lab-kafka-ca"
 BUCKET="$EX_NAMESPACE"
 # RustFS policies per ServiceAccount (DESIGN §4.3): lake-sink and kafka-console (K.4a), spark (K.5;
@@ -423,7 +423,7 @@ console_users_ensure() {
 # only those are unreachable (a leader without its followers, K.6b). It heals itself
 # after CUT_SECONDS. Both functions do nothing if there is nothing left to do.
 # CUT_NAMESPACE: the pod's namespace (★ the example's).
-CUT_IMAGE="ghcr.io/archistrate/images/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+CUT_IMAGE="ghcr.io/karchistrate/images/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 : "${CUT_SECONDS:=600}"
 # shellcheck disable=SC2016 # runs in the pod
 CUT_SCRIPT='set -e

@@ -65,7 +65,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: approval-mcp
-          image: ghcr.io/archistrate/workloads/examples/08-approval-gate/approval-gate
+          image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate
           args: [serve]
           env:
             - {name: GATE_NAMESPACE, value: ex-08-approval-gate-workflows}

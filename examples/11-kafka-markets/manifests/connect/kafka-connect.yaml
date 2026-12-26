@@ -13,7 +13,7 @@ spec:
   # Keep it at the version of the image's base (../../connect.Dockerfile).
   version: 4.3.0
   replicas: 1
-  image: ghcr.io/archistrate/workloads/examples/11-kafka-markets/connect
+  image: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/connect
   bootstrapServers: kafka-kafka-bootstrap.kafka.svc:9096
   tls:
     trustedCertificates:

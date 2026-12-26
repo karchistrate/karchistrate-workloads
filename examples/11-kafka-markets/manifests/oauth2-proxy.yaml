@@ -39,7 +39,7 @@ spec:
       containers:
         - name: oauth2-proxy
           # The platform's mirrored oauth2-proxy (archistrate-platform images/agentgateway/images.yaml).
-          image: ghcr.io/archistrate/images/oauth2-proxy:v7.6.0
+          image: ghcr.io/karchistrate/images/oauth2-proxy:v7.6.0
           env:
             - {name: OAUTH2_PROXY_PROVIDER, value: oidc}
             # Resolved in-cluster via the CoreDNS rewrite to the gateway.

@@ -17,5 +17,5 @@ resources:
   - runtime.yaml
   - agent.yaml
 images:
-  - name: ghcr.io/archistrate/workloads/examples/07-ambient-agent/waker
+  - name: ghcr.io/karchistrate/workloads/examples/07-ambient-agent/waker
     digest: sha256:bdde3fa524bf292567e9798bca76ebbaaf28d2e371c31a6792c2f7674a9f2849

@@ -3,7 +3,7 @@
 # the digest (scripts/images/pin.sh examples/03-per-user-tools).
 images:
   - name: team-notes
-    repository: ghcr.io/archistrate/workloads/examples/03-per-user-tools/team-notes
+    repository: ghcr.io/karchistrate/workloads/examples/03-per-user-tools/team-notes
     context: .
     dockerfile: examples/03-per-user-tools/Dockerfile
     inputs:

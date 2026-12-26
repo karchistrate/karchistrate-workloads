@@ -49,7 +49,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: ch-sink
-          image: ghcr.io/archistrate/workloads/examples/11-kafka-markets/services
+          image: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services
           command: ["/usr/local/bin/ch-sink"]
           env:
             - name: EX11_INSTANCE

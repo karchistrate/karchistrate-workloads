@@ -26,7 +26,7 @@ Constraints:
   workflows.
 
 ## Decision
-1. **Names.** `ghcr.io/archistrate/workloads/<path>`, where `<path>` is the unit's repository path
+1. **Names.** `ghcr.io/karchistrate/workloads/<path>`, where `<path>` is the unit's repository path
    (`apps/kafka-console`, `services/market-sim`) or `examples/<NN-name>/<image>` for examples. The packages are
    public, like the repository (since 0.8c).
 2. **Declaration.** Each unit or example lists its images in an `images.yaml`: name, build context, Dockerfile,
