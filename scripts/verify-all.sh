@@ -26,7 +26,8 @@
 #
 # It tests what is committed AND pushed: Argo CD deploys this checkout's commit. The
 # platform's scripts come from its clone; the result has that commit and the one
-# Argo CD deploys. Keep the kind host awake: a run takes over an hour.
+# Argo CD deploys. Keep the kind host awake, and this machine: a run takes over an hour.
+# While this machine sleeps, the time limits go on. The result says for how long (asleep).
 #
 # While it runs, it holds the cluster's lock (examples/_lib/lock.sh). Ctrl-C stops the
 # suite, tears its example down and writes the result; a second one stops the teardown too.
@@ -119,6 +120,7 @@ STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 DIR="$(cd "$DIR" && pwd)"
 [[ ! -e "$DIR/result.json" ]] || die2 "$DIR already has a result.json."
 : >"$DIR/suites.jsonl"
+: >"$DIR/asleep"
 
 # --- the lock -------------------------------------------------------------
 CHILD="" STOP="" LOCK_KEEPER=""
@@ -131,8 +133,12 @@ stop() { # <why>
 # stdout and stderr: a renewal that sleeps must not keep the caller's pipe open.
 keep_lock() {
   trap - INT TERM USR1 EXIT
-  local rc
-  while sleep 60; do
+  local rc before gap i
+  while :; do
+    for i in {1..12}; do
+      before="$(date +%s)"; sleep 5; gap=$(($(date +%s) - before))
+      (( gap < 60 )) || echo "$gap" >>"$DIR/asleep"
+    done
     rc=0; ex_lock_renew || rc=$?
     (( rc != 2 )) || { kill -USR1 $$; return; }
   done
@@ -227,11 +233,15 @@ stage() {
   [[ "$result" == passed ]]
 }
 
+# asleep: for how many seconds this machine has slept since the run began
+asleep() { awk '{s += $1} END {print s + 0}' "$DIR/asleep"; }
+
 # count <ok|FAIL|skip> <log>: 0 without a log, which a skipped stage doesn't have.
 count() { cat "$DIR/$2.log" 2>/dev/null | grep -cE "^ +$1 " || true; }
 
 run_suite() { # <name>
-  local name="$1" start=$SECONDS started main=check result=passed changes='{}' deadline
+  local name="$1" start=$SECONDS started main=check result=passed changes='{}' deadline slept
+  slept="$(asleep)"
   started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   STAGES='[]' FAILURES=()
   ex_log "$name"
@@ -272,13 +282,16 @@ run_suite() { # <name>
   [[ -z "$STOP" ]] || result=stopped
   [[ "$result" == passed ]] || FAILED=1
 
+  slept=$(($(asleep) - slept))
+  (( ! slept )) || ex_warn "this machine slept for $slept s during $name: its times are wrong, and a time limit may have ended too early."
+
   # In files: a badly damaged cluster has more to say than fits into an argument.
   printf '%s\n' "$changes" >"$DIR/changes.json"
   printf '%s\n' "${FAILURES[@]}" >"$DIR/failures"
-  jq -cn --arg name "$name" --arg result "$result" --arg started "$started" --argjson seconds $((SECONDS - start)) \
+  jq -cn --arg name "$name" --arg result "$result" --arg started "$started" --argjson seconds $((SECONDS - start)) --argjson asleep "$slept" \
     --argjson stages "$STAGES" --slurpfile changes "$DIR/changes.json" --rawfile failures "$DIR/failures" \
     --argjson ok "$(count ok "$name-$main")" --argjson failed "$(count FAIL "$name-$main")" --argjson skipped "$(count skip "$name-$main")" \
-    '{name: $name, result: $result, started: $started, seconds: $seconds, checks: {ok: $ok, failed: $failed, skipped: $skipped},
+    '{name: $name, result: $result, started: $started, seconds: $seconds, asleep: $asleep, checks: {ok: $ok, failed: $failed, skipped: $skipped},
       stages: $stages, changes: $changes[0], failures: [$failures | split("\n")[] | select(. != "")]}' >>"$DIR/suites.jsonl"
   write_result running
   sed '/^$/d; s/^/    ! /' "$DIR/failures" >&2
@@ -332,7 +345,7 @@ result=passed
 (( ! FAILED )) || result=failed
 [[ -z "$STOP" ]] || result=stopped
 write_result "$result"
-rm -f "$DIR"/{before,after,changes}.json* "$DIR/failures" "$DIR/suites.jsonl"
+rm -f "$DIR"/{before,after,changes}.json* "$DIR/failures" "$DIR/asleep" "$DIR/suites.jsonl"
 
 ex_log "Result: $result ($((SECONDS / 60)) min)"
 jq -r '.suites[] | [.name, .result, (if .seconds then "\(.seconds) s" else "" end),

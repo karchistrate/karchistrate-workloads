@@ -148,6 +148,16 @@ bash -c "$export_line; '$TMP/repo/scripts/cluster-lock.sh' release" 2>/dev/null
 free
 echo "  ok   a session takes the lock and gives it back"
 
+# The clock of a machine that slept for 500 s while 00-smoke's verify.sh ran.
+fresh
+printf '#!/bin/sh\n[ "$1" = +%%s ] && [ -e "$FAKE_CLUSTER/slept" ] && exec %s -d "+500 seconds" +%%s\nexec %s "$@"\n' \
+  "$(command -v date)" "$(command -v date)" >"$TMP/bin/date"
+chmod +x "$TMP/bin/date"
+plan 00-smoke-verify <<<'sleep 1; touch "$FAKE_CLUSTER/slept"; sleep 6'
+expect "the result says if this machine slept" 0 '[.suites[] | .asleep >= 500] == [false, true, false]' --only base,00-smoke,01-two
+says 'slept for 5[0-9][0-9] s during 00-smoke'
+rm "$TMP/bin/date"
+
 # interrupted <signal>: stops the run in the middle of 00-smoke's verify.sh.
 interrupted() {
   fresh

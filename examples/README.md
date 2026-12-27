@@ -54,8 +54,9 @@ scripts/verify-all.sh                              # everything
 scripts/verify-all.sh --only spark-smoke,04-registry   # names from --list; --skip works the same way
 ```
 
-* **Expect more than an hour**, and keep the kind host awake for all of it. On a Mac that dozes off, controllers lose
-  their leader election and restart, and a restart fails the suite.
+* **Expect about an hour and a half** (`--quick`: one hour), and keep the kind host awake for all of it. On a Mac that
+  dozes off, controllers lose their leader election and restart, and a restart fails the suite. Keep this machine awake
+  too: a laptop on battery freezes the run, and the time limits go on. The result then has the seconds in `asleep`.
 * **Needs**, beyond the above: Docker on this machine, `kubectl-ate`, `yq`, `curl` and `openssl`, and the products the
   suites test. It deploys this checkout's commit, so push first.
 * **Before and after each suite** it compares the whole cluster. An Application that is worse, a container that
