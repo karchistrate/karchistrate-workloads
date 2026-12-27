@@ -12,9 +12,11 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 ex_log "Unpublishing from $EX_REGISTRY_URL"
+publisher_begin
 ex_registry_delete "$ENTRIES"
 # Checked now, not at the end: the token lives 5 minutes.
 REGISTRY_LEFTOVERS="$(ex_registry_leftovers "$ENTRIES")"
+publisher_end
 
 ex_kc_login
 ex_ate_login
@@ -41,6 +43,7 @@ fi
 ex_app_delete
 ex_prereq_delete
 ex_kc_user_delete "$EX_USER"
+ex_kc_user_delete "$PUBLISHER" # left by a deploy.sh that was killed
 kubectl -n "$EX_NAMESPACE" delete secret "$EX_USER_SECRET" --ignore-not-found >/dev/null
 ex_ok "Secret $EX_NAMESPACE/$EX_USER_SECRET deleted"
 
@@ -50,6 +53,7 @@ ex_ok "Secret $EX_NAMESPACE/$EX_USER_SECRET deleted"
 ex_extra_leftovers() {
   [[ -z "$REGISTRY_LEFTOVERS" ]] || printf '%s\n' "$REGISTRY_LEFTOVERS"
   [[ -z "$(ex_kc_user_id "$EX_USER")" ]] || echo "keycloak user $EX_USER"
+  [[ -z "$(ex_kc_user_id "$PUBLISHER")" ]] || echo "keycloak user $PUBLISHER"
   agent_objects "${TEMPLATE_UIDS[@]}" || echo "substrate atespace $EX_NAMESPACE: query failed"
   probe_leftovers
   kubectl -n "$EX_NAMESPACE" get pods -o name | sed 's/^/kubernetes /'

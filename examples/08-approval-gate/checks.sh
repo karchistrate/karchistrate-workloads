@@ -411,6 +411,7 @@ checks_begin() {
     | jq -r '.spec.templates[] | select(.name == "notify") | .container.env[] | select(.name == "GATE_ARGO_UI") | .value')"
   PATIENCE="$(kubectl -n "$GATE_NAMESPACE" get workflowtemplates.argoproj.io "$TEMPLATE" -o json \
     | jq -r '.spec.templates[] | select(.name == "approval") | .suspend.duration')"
+  [[ "$EX_QUICK" != 1 ]] || return 0
   ex_log "Two requests that nobody will answer (they end after $PATIENCE)"
   check "both wait" unanswered_begin
 }
@@ -441,6 +442,10 @@ forged_refused() {
   ! published "$FORGED" && [[ "$(decision "$FORGED")" == approve && "$(step "$FORGED" publish | jq -r .phase)" == Failed ]]
 }
 checks_end() {
+  if [[ "$EX_QUICK" == 1 ]]; then
+    ex_skip "the $PATIENCE without an answer, and the forged decision that ends with them (EX_QUICK=1)"
+    return 0
+  fi
   ex_log "No answer (waiting up to $PATIENCE more)"
   check "both requests ended by themselves" wait_until $(($(seconds "$PATIENCE") + 180)) both_ended
   check "after $PATIENCE without an answer nothing is published: it counts as rejected" timed_out

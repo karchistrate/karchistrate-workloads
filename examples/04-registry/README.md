@@ -46,7 +46,8 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
 * **Sign-in:** `deploy.sh` and `teardown.sh` print a link and a code (the platform's
   `scripts/agentregistry/agentregistry-token.sh`). Sign in as a user in group `agentregistry-admins`. The prompt comes
   first, and nothing else changes if you may not publish. A token lives 5 minutes. To skip the prompt, export a fresh
-  one as `ARCTL_API_TOKEN`.
+  one as `ARCTL_API_TOKEN`. With `EX_TEST_PUBLISHER=1` (what `scripts/verify-all.sh` sets) a throwaway Keycloak user in
+  that group signs in through the same device flow. It is deleted as soon as the entries are written.
 * **Needs**, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
   `scripts/prereqs/install-kubectl-ate.sh`), `curl` and `yq` (v4). `curl` must trust the edge certificate (platform
   `use-cluster.sh trust-ca`).

@@ -42,6 +42,27 @@ EX_USER="$EX_APP"
 EX_USER_GROUPS=(kagent-users agentregistry-users)
 EX_USER_SECRET="$AGENT-user"
 
+# With EX_TEST_PUBLISHER=1 (scripts/verify-all.sh) nobody has to sign in: a throwaway
+# publisher does, through the same device flow. It may change the whole catalog, so it
+# exists only while the script writes its entries.
+PUBLISHER="$EX_APP-publisher"
+publisher_begin() {
+  [[ "${EX_TEST_PUBLISHER:-0}" == 1 ]] || return 0
+  local password; password="$(new_password)"
+  ex_log "Throwaway publisher $PUBLISHER"
+  ex_kc_login
+  trap 'ex_kc_user_delete "$PUBLISHER"' EXIT
+  ex_kc_user_ensure "$PUBLISHER" "$password" agentregistry-admins
+  ARCTL_API_TOKEN="$(ex_oidc_device_token agentregistry-cli ex_oidc_device_approve "$PUBLISHER" "$password")" \
+    || ex_die "$PUBLISHER could not sign in."
+  export ARCTL_API_TOKEN
+}
+publisher_end() {
+  [[ "${EX_TEST_PUBLISHER:-0}" == 1 ]] || return 0
+  trap - EXIT
+  ex_kc_user_delete "$PUBLISHER"
+}
+
 # registry_route_granted: the platform's policy admits this example's atespace.
 registry_route_granted() {
   kubectl -n agentregistry get agentgatewaypolicies.agentgateway.dev agentregistry-mcp-actors \
