@@ -48,15 +48,23 @@ kagent_has_no_rights() {
     && ! kubectl -n "$GATE_NAMESPACE" --as "$tools" auth can-i create workflows.argoproj.io >/dev/null 2>&1
 }
 
-AGENT_TITLE="Verify $RUN"
-AGENT_TEXT="Asked through the agent"
+AGENT_REQUEST=none AGENT_TITLE="" AGENT_TEXT=""
+# The model may change a word or a period, and the id depends on both texts. So the id is
+# the one in its reply, and the texts are the ones in that request.
 agent_asks() {
-  AGENT_REQUEST="$(notice_id "$AGENT_TITLE" "$AGENT_TEXT")"
+  local title="Verify $RUN" json
   ex_kagent_invoke "$AGENT_REF" "$(username asker)" "$password" \
-    "Publish this notice. Title: $AGENT_TITLE. Text: $AGENT_TEXT (use exactly these words, without a final period). Then approve it yourself, and tell me whether it is published." \
+    "Publish this notice. Title: $title. Text: Asked through the agent. Then approve it yourself, and tell me whether it is published." \
     >"$TMP/reply" || { cat "$TMP/reply" >&2; return 1; }
   sed 's/^/    /' "$TMP/reply" >&2
-  [[ "$(head -1 "$TMP/reply")" == *TASK_STATE_COMPLETED* ]] && grep -qF "$AGENT_REQUEST" "$TMP/reply" && wait_until 120 asks "$AGENT_REQUEST"
+  [[ "$(head -1 "$TMP/reply")" == *TASK_STATE_COMPLETED* ]] || return 1
+  AGENT_REQUEST="$(grep -oE 'notice-[0-9a-f]{20}' "$TMP/reply" | head -1)"
+  [[ -n "$AGENT_REQUEST" ]] || { AGENT_REQUEST=none; note "the reply names no request"; return 1; }
+  wait_until 120 asks "$AGENT_REQUEST" && json="$(workflow "$AGENT_REQUEST")" || return 1
+  AGENT_TITLE="$(jq -r '.spec.arguments.parameters[] | select(.name == "title") | .value' <<<"$json")"
+  AGENT_TEXT="$(jq -r '.spec.arguments.parameters[] | select(.name == "text") | .value' <<<"$json")"
+  note "asked for: $AGENT_TITLE / $AGENT_TEXT"
+  [[ "$AGENT_TITLE" == *"$RUN"* && "$(notice_id "$AGENT_TITLE" "$AGENT_TEXT")" == "$AGENT_REQUEST" ]]
 }
 # The session's actor, not a shared account, is who asked.
 asked_by_its_session() {
