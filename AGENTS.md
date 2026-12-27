@@ -29,6 +29,7 @@ Each `examples/<NN-name>/` has `deploy.sh`, `verify.sh`, `teardown.sh`, `README.
 |---|---|
 | `config.sh` | settings (label domain, repo URL, revision, allowed contexts), logging, `ex_init` |
 | `guard.sh` | `ex_guard`: refuse unless the kube context is an allow-listed kind cluster |
+| `lock.sh` | the cluster's lock: a Lease that one session or one `verify-all.sh` run holds; `ex_guard` refuses everybody else |
 | `argocd.sh` | repo credential, `ex_app_apply` / `ex_app_wait` / `ex_app_delete` |
 | `keycloak.sh` | kcadm in the Keycloak pod, realm roles (and their way into tokens), groups, a client's device flow and audience, service-account grants, throwaway users, the platform's realm sync |
 | `oidc.sh` | sign in as a user: the browser path through an oauth2-proxy, the device flow (for a person or scripted), client credentials |
@@ -48,7 +49,7 @@ negative checks; `teardown.sh` ends with the leftover check.
 ```bash
 scripts/lint.sh                    # shellcheck + yamllint
 scripts/render.sh kind dev prod    # render units and examples per env, then kubeconform
-scripts/test.sh                    # shell tests: examples/*/tests/*_test.sh (no cluster)
+scripts/test.sh                    # shell tests: {examples/*,scripts}/tests/*_test.sh (no cluster)
 scripts/rust.sh                    # every Cargo workspace: fmt, clippy, tests, license allow-list (deny.toml)
 ```
 
@@ -63,4 +64,10 @@ that isn't an input.
 * Examples run only on kind. They respect `KUBECONFIG` (the owner uses `~/.kube/config-remote`).
 * Argo CD deploys what is **pushed**: `deploy.sh` uses the current branch if it exists on `origin`, else `main`
   (override with `EX_REVISION`).
-* Ask before you run a `deploy.sh` or `teardown.sh`, or otherwise mutate the cluster.
+* Ask before you run a `deploy.sh`, `teardown.sh` or `scripts/verify-all.sh`, or otherwise mutate the cluster.
+* **Take the lock before you change the cluster** for longer than one script: `scripts/cluster-lock.sh take "<step>"`,
+  run the `export` line it prints, and `release` at the end. While somebody has it, the example scripts of everybody
+  else refuse to run.
+* **`scripts/verify-all.sh` runs everything** ([examples/README.md](examples/README.md#run-all-of-them)). A new example
+  is in it by its folder name. A check of the platform is a new file `scripts/suites/<NN>-<name>.sh`: exit code 0 or not,
+  a line `  ok   …` or `  FAIL …` per check, and nothing left behind.

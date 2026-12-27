@@ -43,6 +43,30 @@ examples/00-smoke/teardown.sh           # idempotent; ends with the leftover che
 Argo CD deploys what is **pushed**: the current branch if it exists on `origin`, otherwise `main`
 (override with `EX_REVISION=<branch|tag|sha>`).
 
+## Run all of them
+
+[`scripts/verify-all.sh`](../scripts/verify-all.sh) runs every check there is, one suite after another: Argo CD's health,
+the Spark and Kafka smoke tests, ClickHouse's checks, then deploy → verify → teardown of every example.
+
+```bash
+scripts/verify-all.sh --quick                      # without the 30 minutes that 08-approval-gate waits
+scripts/verify-all.sh                              # everything
+scripts/verify-all.sh --only spark-smoke,04-registry   # names from --list; --skip works the same way
+```
+
+* **Expect more than an hour**, and keep the kind host awake for all of it. On a Mac that dozes off, controllers lose
+  their leader election and restart, and a restart fails the suite.
+* **Needs**, beyond the above: Docker on this machine, `kubectl-ate`, `yq`, `curl` and `openssl`, and the products the
+  suites test. It deploys this checkout's commit, so push first.
+* **Before and after each suite** it compares the whole cluster. An Application that is worse, a container that
+  restarted, and any object that is new or gone fail the suite, even if its own checks passed.
+* **An example that is already deployed** is never touched: the run doesn't start. Tear it down or `--skip` it.
+* **One user at a time:** the run holds a lock (the Lease `argocd/live-checks`). Meanwhile the scripts of everybody
+  else refuse to run. `scripts/cluster-lock.sh` takes the same lock for a session.
+* **Nobody has to sign in.** `04-registry` publishes as a throwaway user that exists for a few seconds.
+* **Result:** `result.json` with both repos' commits, each suite's result, time, number of checks and failures, and a log
+  per script. The last line of the output is its path. Exit code 0: all passed.
+
 ## Contract
 
 | Script | Does |

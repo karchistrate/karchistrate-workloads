@@ -17,7 +17,9 @@ ex_repo_credential
 
 # First, while you're watching: the sign-in prompt expires after 10 minutes and the token after 5.
 ex_log "Publishing to $EX_REGISTRY_URL"
+publisher_begin
 ex_registry_apply "$ENTRIES"
+publisher_end
 
 ex_prereq_apply
 ex_app_apply

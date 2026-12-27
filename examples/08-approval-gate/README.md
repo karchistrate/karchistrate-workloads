@@ -115,7 +115,7 @@ examples/08-approval-gate/teardown.sh
 
 Needs the platform's grants (its Step E.8) and one `helm upgrade` of its Argo CD bootstrap for the kind
 `WorkflowTemplate`; `deploy.sh` says so if they are missing. `verify.sh` signs in as two throwaway users that
-`deploy.sh` creates.
+`deploy.sh` creates. `EX_QUICK=1` leaves out the 30-minute wait and its checks.
 
 Expected output of `verify.sh` (shortened):
 

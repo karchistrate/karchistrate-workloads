@@ -32,6 +32,7 @@ Every unit is self-contained: code, deployment, governance and tests.
 | [`examples/`](examples/) | Script-deployed portfolio examples (Phase E). Argo CD never auto-discovers them |
 | [`docs/adr/`](docs/adr/) | Decisions for this repo |
 | `Cargo.toml`, [`deny.toml`](deny.toml) | The root Rust workspace and the license allow-list of every workspace. A unit or example with its own image may be its own workspace ([ADR 0002](docs/adr/0002-workload-images.md), decision 10) |
+| [`scripts/verify-all.sh`](scripts/verify-all.sh) | Every check against the live kind cluster: the platform's ([`scripts/suites/`](scripts/suites/)) and every example ([how](examples/README.md#run-all-of-them)) |
 | [`scripts/images/`](scripts/images/) | Workload images: inputs tags, digest pins, the CI check ([ADR 0002](docs/adr/0002-workload-images.md)) |
 
 Each unit ships `kind`, `dev` and `prod` overlays (`deploy/envs/<env>/`) from its first PR, and CI renders all three,

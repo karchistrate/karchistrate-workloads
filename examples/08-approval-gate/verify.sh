@@ -3,7 +3,7 @@
 # approves. Then every way around that: an agent that ignores its tool list, the tool
 # server's own identity, forged approvals, a rejection, silence, and repeats.
 # One agent run per call. It ends with the wait for the requests that nobody answers, so it
-# takes a little more than the approval's 30 minutes.
+# takes a little more than the approval's 30 minutes. EX_QUICK=1 leaves that part out.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"

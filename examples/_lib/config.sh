@@ -12,6 +12,8 @@
 #   EX_ARGOCD_NAMESPACE   argocd
 #   EX_ARGOCD_PROJECT     AppProject for examples (examples)
 #   EX_TIMEOUT            seconds to wait for sync/deletion (300)
+#   EX_QUICK              1: verify.sh skips what only waits for a long time
+#                         (08-approval-gate's 30 minutes) and says so (0)
 #   ARCHISTRATE_PLATFORM_DIR  platform clone, for its helper scripts
 #                         (../archistrate-platform next to this repo)
 # ---------------------------------------------------------------------------
@@ -31,10 +33,12 @@ EX_NAME_LABEL="$EX_LABEL_DOMAIN/name"
 : "${EX_ARGOCD_PROJECT:=examples}"
 : "${EX_DESTINATION_SERVER:=https://kubernetes.default.svc}"
 : "${EX_TIMEOUT:=300}"
+: "${EX_QUICK:=0}"
 : "${ARCHISTRATE_PLATFORM_DIR:=$EX_REPO_ROOT/../archistrate-platform}"
 
 ex_log()  { printf '==> %s\n' "$*" >&2; }
 ex_ok()   { printf '  ok   %s\n' "$*" >&2; }
+ex_skip() { printf '  skip %s\n' "$*" >&2; }
 ex_warn() { printf 'Warning: %s\n' "$*" >&2; }
 ex_die()  { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
