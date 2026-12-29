@@ -20,7 +20,9 @@ done
 # An empty list proves nothing.
 (( total > 0 )) || ex_die "no Applications in namespace $EX_ARGOCD_NAMESPACE."
 if [[ -n "$bad" ]]; then
-  while read -r line; do printf '  FAIL %s\n' "$line" >&2; done <<<"$bad"
+  # The name first: only that is published (scripts/weekly/report.py).
+  fail() { printf '  FAIL %s\n' "$*" >&2; }
+  while read -r line; do fail "every Application is Synced and Healthy: $line"; done <<<"$bad"
   exit 1
 fi
 ex_ok "$total Applications are Synced/Healthy"

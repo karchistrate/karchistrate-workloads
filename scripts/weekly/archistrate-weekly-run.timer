@@ -1,0 +1,11 @@
+# Installed by scripts/weekly-run.sh install; enable it yourself.
+[Unit]
+Description=Weekly run of every check against the kind cluster
+
+[Timer]
+OnCalendar=Sun 09:00
+# Catch up on a run that was missed because the machine was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -42,9 +42,12 @@ while :; do
 done
 
 failed=0
-for step in spark-pi lakehouse-smoke; do
-  result="$(jq -r --arg step "$step" '[.status.nodes[]? | select(.displayName == $step)
+check() { # <name> <step>. The name first: only that is published (scripts/weekly/report.py).
+  local result
+  result="$(jq -r --arg step "$2" '[.status.nodes[]? | select(.displayName == $step)
     | "\(.phase) \(.message // "")"] | first // "did not run"' <<<"$json")"
-  if [[ "$result" == Succeeded* ]]; then ex_ok "$step"; else printf '  FAIL %s: %s\n' "$step" "$result" >&2; failed=1; fi
-done
+  if [[ "$result" == Succeeded* ]]; then ex_ok "$1"; else printf '  FAIL %s: %s\n' "$1" "$result" >&2; failed=1; fi
+}
+check "SparkPi runs" spark-pi
+check "Iceberg and Delta tables are written and read through Polaris" lakehouse-smoke
 [[ "$phase" == Succeeded && "$failed" == 0 ]] || ex_die "the workflow ended as $phase: $(jq -r '.status.message // "no message"' <<<"$json")"

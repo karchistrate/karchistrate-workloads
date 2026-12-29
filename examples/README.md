@@ -68,6 +68,30 @@ scripts/verify-all.sh --only spark-smoke,04-registry   # names from --list; --sk
 * **Result:** `result.json` with both repos' commits, each suite's result, time, number of checks and failures, and a log
   per script. The last line of the output is its path. Exit code 0: all passed.
 
+### Every week
+
+[`scripts/weekly-run.sh`](../scripts/weekly-run.sh) runs all of it against `main` and reports what failed in a GitHub
+issue of this repo. A systemd user timer on Linux or WSL starts it on Sundays at 09:00.
+
+```bash
+export KUBECONFIG=~/.kube/config-remote KIND_REMOTE_SSH=<user>@<mac>   # the cluster, and the Mac it runs on
+scripts/weekly-run.sh install                                   # clones and units; enables nothing
+systemctl --user enable --now archistrate-weekly-run.timer      # every week
+systemctl --user start --no-block archistrate-weekly-run        # one run, now
+journalctl --user -u archistrate-weekly-run                     # what it did
+```
+
+* **A missed run is caught up** the next time the machine is on. If the network or the cluster is away, or somebody holds
+  the lock, it tries again every 30 minutes, 12 times.
+* **The Mac stays awake** for the run: `caffeinate` runs in an SSH connection and ends with it. One that somebody else
+  started goes on. `KIND_REMOTE_SSH` needs a key without a passphrase. Leave it out if the cluster is on this machine.
+* **This machine must stay awake too.** WSL also stops when its last window closes, and a run with it. The example that
+  was deployed then stays, and the next run can't start until its `teardown.sh` has run. That is reported.
+* **It tests its own clones** in `~/.local/state/archistrate/weekly/`, so your checkouts can be on any branch.
+* **The issue is public**, so it names suites, stages and checks, and nothing that the cluster answered. A check appears as
+  the script has it, with `…` for a variable. The logs stay on the machine, next to those of the runs by hand.
+* **One issue at a time:** later runs comment on the open one, also when they pass. Close it when it is solved.
+
 ## Contract
 
 | Script | Does |
