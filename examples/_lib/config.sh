@@ -14,6 +14,9 @@
 #   EX_TIMEOUT            seconds to wait for sync/deletion (300)
 #   EX_QUICK              1: verify.sh skips what only waits for a long time
 #                         (08-approval-gate's 30 minutes) and says so (0)
+#   EX_ROOT_APP           the Application that deploys the platform's ApplicationSets
+#   EX_PIN_ANNOTATION     on EX_ROOT_APP: the commit that scripts/live-verify.sh has pinned
+#                         the platform to, only while it tests a branch
 #   ARCHISTRATE_PLATFORM_DIR  platform clone, for its helper scripts
 #                         (../archistrate-platform next to this repo)
 # ---------------------------------------------------------------------------
@@ -31,6 +34,8 @@ EX_NAME_LABEL="$EX_LABEL_DOMAIN/name"
 : "${EX_REVISION:=}"
 : "${EX_ARGOCD_NAMESPACE:=argocd}"
 : "${EX_ARGOCD_PROJECT:=examples}"
+: "${EX_ROOT_APP:=kind-applicationsets}"
+: "${EX_PIN_ANNOTATION:=platform.archistrate.dev/live-verify}"
 : "${EX_DESTINATION_SERVER:=https://kubernetes.default.svc}"
 : "${EX_TIMEOUT:=300}"
 : "${EX_QUICK:=0}"

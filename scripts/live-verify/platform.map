@@ -1,0 +1,134 @@
+# Which suites test a changed path of archistrate-platform. The first line that matches decides.
+#
+#   <path>  <how>  <suites>
+#
+# path    * stays inside one folder, ** doesn't
+# how     pin     Argo CD deploys it: the run pins Argo CD to the commit
+#         data    like pin, but the product keeps data: a changed image or version is refused, because
+#                 going back to main afterwards would be a downgrade
+#         refuse  such an upgrade by its nature (chart, image, schema)
+#         clone   a script that the suites run from the tested commit
+#         hand    a person deploys it (or a new cluster gets it), so this run can't test it: reported
+#         none    changes nothing on the kind cluster
+# suites  names from verify-all.sh --list, `all`, `agents`, `-` for none. `argocd` is always added.
+#         `full` as well: with the 30 minutes that 08-approval-gate waits (otherwise --quick)
+#
+# A path without a line runs every suite and is reported. Add the line in the PR that adds the path.
+
+agents = 01-hello-agent 02-mcp-actor-jwt 03-per-user-tools 04-registry 05-edge-exposure 06-egress-and-secrets 07-ambient-agent 08-approval-gate
+
+**/*.md                                                none    -
+.gitignore                                             none    -
+LICENSE                                                none    -
+NOTICE                                                 none    -
+.github/**                                             none    -
+docs/**                                                none    -
+deprecated/**                                          none    -
+platforms/**                                           none    -
+infrastructure/terraform/**                            none    -
+infrastructure/environments/dev/**                     none    -
+infrastructure/environments/prod/**                    none    -
+# The vendored charts are deployed, not their pins and patches.
+infrastructure/registry.yaml                           none    -
+infrastructure/chart-patches/**                        none    -
+
+# --- Argo CD itself, the gateway and the cluster ---
+infrastructure/bootstrap/**                            hand    all
+infrastructure/charts/argo-cd/**                       hand    all
+infrastructure/images/argo-cd/**                       hand    all
+infrastructure/environments/kind/bootstrap/**          hand    all
+infrastructure/environments/kind/mock-oauth/**         hand    all
+kind/**                                                hand    all
+infrastructure/environments/kind/applicationsets/**    pin     all
+
+# --- what everything uses ---
+infrastructure/environments/kind/keycloak/manifests/realm-import.yaml  hand  all
+infrastructure/environments/kind/keycloak/**           data    all
+infrastructure/products/keycloak/**                    refuse  all
+infrastructure/images/keycloak*/**                     refuse  all
+infrastructure/environments/kind/kafka/oauth-smoke-test.sh  clone  all
+infrastructure/environments/kind/kafka/**              data    all
+infrastructure/products/kafka/**                       data    all
+infrastructure/charts/strimzi-kafka-operator/**        refuse  all
+infrastructure/images/strimzi-kafka/**                 refuse  all
+infrastructure/environments/kind/postgres/**           data    all
+infrastructure/products/postgres/**                    refuse  all
+infrastructure/charts/cloudnative-pg-*/**              refuse  all
+infrastructure/charts/plugin-barman-cloud/**           refuse  all
+infrastructure/images/cloudnative-pg-*/**              refuse  all
+infrastructure/environments/kind/rustfs/**             data    all
+infrastructure/charts/rustfs/**                        refuse  all
+infrastructure/images/rustfs/**                        refuse  all
+infrastructure/environments/kind/external-secrets/**   pin     all
+infrastructure/charts/external-secrets/**              pin     all
+infrastructure/images/external-secrets/**              pin     all
+infrastructure/environments/kind/cert-manager/**       pin     all
+infrastructure/charts/cert-manager/**                  pin     all
+infrastructure/charts/trust-manager/**                 pin     all
+infrastructure/images/cert-manager/**                  pin     all
+
+# --- agents ---
+infrastructure/environments/kind/agentgateway/**       pin     agents
+infrastructure/charts/agentgateway*/**                 pin     agents
+infrastructure/images/agentgateway/**                  pin     agents
+infrastructure/environments/kind/kagent/**             data    agents
+infrastructure/products/kagent/**                      refuse  agents
+infrastructure/charts/kagent*/**                       refuse  agents
+infrastructure/images/kagent/**                        refuse  agents
+infrastructure/environments/kind/substrate/**          data    agents
+infrastructure/products/substrate/**                   refuse  agents
+infrastructure/charts/substrate*/**                    refuse  agents
+infrastructure/images/substrate/**                     refuse  agents
+infrastructure/environments/kind/agentregistry/**      data    04-registry
+infrastructure/products/agentregistry/**               data    04-registry
+infrastructure/charts/agentregistry/**                 refuse  04-registry
+infrastructure/images/agentregistry/**                 refuse  04-registry
+infrastructure/environments/kind/argo-workflows/**     pin     spark-smoke 07-ambient-agent 08-approval-gate full
+infrastructure/charts/argo-workflows/**                pin     spark-smoke 07-ambient-agent 08-approval-gate full
+infrastructure/charts/argo-events/**                   pin     07-ambient-agent
+infrastructure/images/argo-workflows/**                pin     spark-smoke 07-ambient-agent 08-approval-gate full
+infrastructure/images/argo-events/**                   pin     07-ambient-agent
+
+# --- data ---
+infrastructure/environments/kind/spark/**              pin     spark-smoke clickhouse 11-kafka-markets
+infrastructure/products/spark/**                       pin     spark-smoke clickhouse 11-kafka-markets
+infrastructure/charts/spark-kubernetes-operator/**     pin     spark-smoke clickhouse 11-kafka-markets
+infrastructure/images/spark/**                         pin     spark-smoke clickhouse 11-kafka-markets
+infrastructure/environments/kind/polaris/**            data    spark-smoke clickhouse 11-kafka-markets
+infrastructure/products/polaris/**                     data    spark-smoke clickhouse 11-kafka-markets
+infrastructure/charts/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets
+infrastructure/images/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets
+infrastructure/environments/kind/clickhouse/**         data    clickhouse 11-kafka-markets
+infrastructure/products/clickhouse/**                  data    clickhouse 11-kafka-markets
+infrastructure/charts/clickhouse-*/**                  refuse  clickhouse 11-kafka-markets
+infrastructure/images/clickhouse/**                    refuse  clickhouse 11-kafka-markets
+
+# --- observability. No suite tests OpenSearch or Jaeger beyond Argo CD's health ---
+infrastructure/environments/kind/monitoring/**         data    clickhouse 11-kafka-markets
+infrastructure/charts/kube-prometheus-stack/**         refuse  clickhouse 11-kafka-markets
+infrastructure/images/monitoring/**                    refuse  clickhouse 11-kafka-markets
+infrastructure/environments/kind/opensearch/**         data    argocd
+infrastructure/products/opensearch/**                  data    argocd
+infrastructure/charts/opensearch-*/**                  refuse  argocd
+infrastructure/images/opensearch*/**                   refuse  argocd
+infrastructure/images/data-prepper/**                  pin     argocd
+infrastructure/environments/kind/jaeger/**             pin     argocd
+infrastructure/products/jaeger/**                      pin     argocd
+infrastructure/charts/jaeger/**                        pin     argocd
+infrastructure/images/jaeger/**                        pin     argocd
+
+# --- scripts ---
+scripts/clickhouse/**                                  clone   clickhouse
+scripts/kafka/**                                       clone   11-kafka-markets
+scripts/kagent/**                                      clone   agents
+scripts/agentregistry/**                               clone   04-registry
+scripts/bootstrap/sync-keycloak-realm.sh               clone   all
+scripts/staging/**                                     none    -
+scripts/prereqs/**                                     none    -
+scripts/local/**                                       none    -
+scripts/manual/**                                      none    -
+scripts/argocd/**                                      hand    -
+scripts/bootstrap/**                                   hand    -
+scripts/opensearch/**                                  hand    -
+scripts/spark/**                                       hand    -
+scripts/substrate/**                                   hand    -

@@ -1,0 +1,120 @@
+# Puts Argo CD back to main when the run that pinned it is gone: this Job watches the cluster's
+# lock, and acts when the run (HOLDER) no longer holds it or stopped renewing it. It survives
+# whatever happens to the workstation, and starts again after a reboot of the Mac.
+#
+# Only on the cluster during a run (scripts/live-verify/pin.sh). It may change the root
+# Application, and with it everything that Argo CD deploys.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: live-verify-guard
+  namespace: argocd
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: live-verify-guard
+  namespace: argocd
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [applications]
+    verbs: [get, list]
+  - apiGroups: [argoproj.io]
+    resources: [applications]
+    resourceNames: [kind-applicationsets]
+    verbs: [patch]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    resourceNames: [live-checks]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: live-verify-guard
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: live-verify-guard
+subjects:
+  - kind: ServiceAccount
+    name: live-verify-guard
+    namespace: argocd
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: live-verify-guard
+  namespace: argocd
+spec:
+  backoffLimit: 1000
+  template:
+    spec:
+      serviceAccountName: live-verify-guard
+      restartPolicy: OnFailure
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: guard
+          # Has kubectl, jq and bash, for arm64 and amd64 (platform: images/substrate).
+          image: ghcr.io/karchistrate/images/substrate-bootstrap:v1.0.1-1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          env:
+            # Set by pin.sh.
+            - {name: HOLDER, value: ""}
+            - {name: RESTORE, value: ""}
+            - {name: SYNC, value: ""}
+            - {name: HOME, value: /tmp}
+          # Ready means that it can read the lock: the run waits for that before it pins.
+          readinessProbe:
+            exec:
+              command: [test, -f, /tmp/watching]
+            periodSeconds: 1
+          command: [bash, -euo, pipefail, -c]
+          args:
+            - |
+              me=live-verify-guard
+              # Not --request-timeout: with it kubectl doesn't use the Pod's own credentials.
+              k() { timeout 20 kubectl -n argocd "$@"; }
+              lease() { # <holder> <seconds>: carries the resourceVersion, so only one writer wins
+                jq --arg holder "$1" --argjson seconds "$2" '.spec.holderIdentity = $holder
+                  | .spec.leaseDurationSeconds = $seconds
+                  | .spec.renewTime = (now | strftime("%Y-%m-%dT%H:%M:%S.000000Z"))' | k replace -f - >/dev/null
+              }
+              while :; do
+                now="$(k get lease live-checks -o json)" || { sleep 5; continue; }
+                touch /tmp/watching
+                holder="$(jq -r '.spec.holderIdentity // ""' <<<"$now")"
+                # Already ours: this container was restarted while it put main back.
+                [[ "$holder" != "$me" ]] || break
+                valid="$(jq '((.spec.renewTime | sub("\\.[0-9]+"; "") | fromdate)
+                  + .spec.leaseDurationSeconds) > now' <<<"$now")"
+                if [[ "$valid" == true && "$holder" == "$HOLDER" ]]; then sleep 5; continue; fi
+                # Somebody else has the lock: nobody may use a pinned cluster, but don't take it from them.
+                if [[ "$valid" == true && -n "$holder" ]]; then break; fi
+                lease "$me" 3600 <<<"$now" && break || sleep 1
+              done
+              echo "The run is gone: back to main."
+              until k patch application kind-applicationsets --type merge -p "$RESTORE"; do sleep 5; done
+              for _ in $(seq 480); do
+                sleep 5
+                sync="$(k get application kind-applicationsets -o json | jq -c "$SYNC")" || continue
+                [[ -z "$sync" ]] || k patch application kind-applicationsets --type merge -p "$sync" || true
+                left="$(k get applications -o json | jq '[.items[] | select(.status.sync.status != "Synced"
+                  or .status.health.status != "Healthy")] | length')" || continue
+                [[ "$left" != 0 ]] || break
+              done
+              echo "Applications that are not Synced and Healthy: ${left:-unknown}"
+              now="$(k get lease live-checks -o json)"
+              [[ "$(jq -r .spec.holderIdentity <<<"$now")" != "$me" ]] || lease "" 1 <<<"$now"

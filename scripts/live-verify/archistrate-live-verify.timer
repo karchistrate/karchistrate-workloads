@@ -1,0 +1,9 @@
+# Installed by scripts/live-verify.sh install; enable it yourself.
+[Unit]
+Description=Look for requests to test a branch
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

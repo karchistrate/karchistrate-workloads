@@ -71,6 +71,9 @@ that isn't an input.
 * **`scripts/verify-all.sh` runs everything** ([examples/README.md](examples/README.md#run-all-of-them)). A new example
   is in it by its folder name. A check of the platform is a new file `scripts/suites/<NN>-<name>.sh`: exit code 0 or not,
   a line `  ok   …` or `  FAIL …` per check, and nothing left behind.
+* **A new path needs a line in `scripts/live-verify/workloads.map`** (one for a new example is there already): which suites
+  test it. `scripts/test.sh` fails without it. `scripts/live-verify.sh suites workloads` prints the suites of your branch: put
+  them and their result into the handoff.
 * **`scripts/weekly-run.sh` posts failed checks to a public issue.** It publishes a name only as the source has it in
   `check "<name>"` (or `expect`, `expect_error`, `xp_check`, `fail`). Write the name there, and what was observed after it:
   `  FAIL <name>: <observed>`.

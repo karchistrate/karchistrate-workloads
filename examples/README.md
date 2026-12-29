@@ -92,6 +92,41 @@ journalctl --user -u archistrate-weekly-run                     # what it did
   the script has it, with `…` for a variable. The logs stay on the machine, next to those of the runs by hand.
 * **One issue at a time:** later runs comment on the open one, also when they pass. Close it when it is solved.
 
+### Before a merge
+
+[`scripts/live-verify.sh`](../scripts/live-verify.sh) tests a branch of this repo or of the platform on the live cluster: the
+suites of the paths it changes. It is optional, and not a required check. To ask for it, comment on the pull request, with
+its newest commit in full:
+
+```
+/live-verify <commit>
+```
+
+The result is the commit status `live-verify`. `failure`: a suite failed. `error`: it was not tested, or not all of it.
+
+```bash
+scripts/live-verify.sh suites workloads                          # which suites test HEAD, and what they can't
+scripts/live-verify.sh suites platform                           # the same for the platform's checkout
+scripts/live-verify.sh install                                   # after weekly-run.sh install, whose settings it uses
+systemctl --user enable --now archistrate-live-verify.timer      # looks for requests every 5 minutes
+scripts/live-verify.sh run platform <commit>                     # one test, now; posts nothing
+scripts/live-verify.sh restore                                   # Argo CD back to main, if a test left it on a branch
+```
+
+* **Which suites:** [`platform.map`](../scripts/live-verify/platform.map) and
+  [`workloads.map`](../scripts/live-verify/workloads.map) give each path its suites. A path without a line runs every suite,
+  and the status is `error` until it has one. `--quick`, unless the change is about `08-approval-gate` or Argo Workflows.
+* **Who can ask:** only the account that `gh` is signed in with, in a comment that nobody edited, for the head of an open pull
+  request from a branch of the repo itself. The workstation asks GitHub every 5 minutes; nothing connects to it.
+* **A platform branch is deployed for the test:** every Application is pinned to the commit, and goes back to `main`
+  afterwards. If this machine dies meanwhile, a Job on the cluster puts `main` back when the lock runs out, after 15 minutes.
+  A merge during a test is deployed after it.
+* **What it refuses:** a branch without the newest `main`; one that removes an Application, a volume, a namespace, a CRD, a
+  database or a topic; and an upgrade of a product with data, because going back would be a downgrade. Merge that one after a
+  backup, then run its suites (platform: `infrastructure/UPGRADING.md`).
+* **What it can't test,** and says so: what Argo CD doesn't deploy (Argo CD itself, kgateway, the Keycloak realm, the kind
+  cluster), and the values of the platform's databases. Those stay on `main`: Argo CD would drop the setting for their backups.
+
 ## Contract
 
 | Script | Does |

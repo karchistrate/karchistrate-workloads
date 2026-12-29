@@ -40,7 +40,6 @@ source "$ROOT/examples/_lib/guard.sh"
 : "${LIMIT_SUITE:=3600}" "${LIMIT_DEPLOY:=1200}" "${LIMIT_VERIFY:=5400}" "${LIMIT_TEARDOWN:=1200}" "${SETTLE:=300}"
 LOCK_SECONDS=300 # renewed every minute
 : "${SNAPSHOT_PAUSE:=20}" # between two tries, if the cluster doesn't answer
-ROOT_APP=kind-applicationsets
 # Kinds that come and go on an idle cluster, or that belong to another object in the list.
 NOISE='^(events|leases|endpoints|endpointslices|componentstatuses|pods|replicasets|controllerrevisions|jobs|ipaddresses|certificaterequests|orders|challenges|certificatesigningrequests|podcertificaterequests|volumeattachments|backups|generatorstates|applications)(\.|$)|\.metrics\.k8s\.io$'
 
@@ -139,6 +138,7 @@ keep_lock() {
       before="$(date +%s)"; sleep 5; gap=$(($(date +%s) - before))
       (( gap < 60 )) || echo "$gap" >>"$DIR/asleep"
     done
+    kill -0 $$ 2>/dev/null || return 0 # this run was killed: don't keep its lock
     rc=0; ex_lock_renew || rc=$?
     (( rc != 2 )) || { kill -USR1 $$; return; }
   done
@@ -318,8 +318,10 @@ write_result() {
 # --- main -----------------------------------------------------------------
 FAILED=0 CLUSTER_LOST=0
 CONTEXT="$(kubectl config current-context)"
-deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$ROOT_APP" -o jsonpath='{.status.sync.revision}')" \
-  || die2 "cannot read Application $ROOT_APP."
+# While live-verify.sh tests a branch, the root Application says which commit it pinned.
+deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" -o json \
+  | jq -r --arg key "$EX_PIN_ANNOTATION" '.metadata.annotations[$key] // .status.sync.revision')" \
+  || die2 "cannot read Application $EX_ROOT_APP."
 PLATFORM="$(repo "$ARCHISTRATE_PLATFORM_DIR" | jq -c --arg deployed "$deployed" '. + {deployed: $deployed}')"
 WORKLOADS="$(repo "$ROOT")"
 [[ "$(jq -r .commit <<<"$PLATFORM")" == "$deployed" ]] \
