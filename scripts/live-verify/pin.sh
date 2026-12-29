@@ -122,14 +122,19 @@ pin() { # <clone> <commit>
     jq -c --arg wave "$wave" 'select((.metadata.annotations["argocd.argoproj.io/sync-wave"] // "0") == $wave)' "$PIN_DIR/branch-sets" >"$PIN_DIR/wave"
     jq -r '.spec.generators[].list.elements[].name' "$PIN_DIR/wave" >"$PIN_DIR/wave-names"
     # First without pruning: Argo CD then says what it would delete, and deletes nothing.
+    # It always says so of hooks, such as the databases' ObjectStores, but never prunes them. So
+    # a hook that it listed before the pin is not the commit's doing. Any other one stops the run.
     _pin_apply "$PIN_DIR/wave" "$2" false || return 1
     while :; do
       waiting="$(_pin_state "$2" false <"$PIN_DIR/wave-names" | grep -E ' compare$|no answer' || true)"
       [[ -n "$waiting" ]] || break
       _pin_wait "$waiting" "$deadline" || return 1
     done
-    doomed="$(jq -r --rawfile names "$PIN_DIR/wave-names" --arg protected "$PIN_PROTECTED" '.items[] | select(.metadata.name | IN($names | split("\n")[]))
-      | .metadata.name as $app | .status.resources[]? | select(.requiresPruning and (.kind | test($protected))) | "\($app): \(.kind) \(.namespace // "")/\(.name)"' "$PIN_DIR/now.json")"
+    doomed="$(jq -r --rawfile names "$PIN_DIR/wave-names" --arg protected "$PIN_PROTECTED" --slurpfile before "$PIN_DIR/apps.json" '
+      def doomed: .metadata.name as $app | .status.resources[]? | select(.requiresPruning and (.kind | test($protected))) | . + {$app};
+      def id: [.app, .group, .kind, .namespace, .name];
+      ([$before[0].items[] | doomed | select(.hook) | id]) as $hooks
+      | .items[] | select(.metadata.name | IN($names | split("\n")[])) | doomed | select((.hook and (id | IN($hooks[]))) | not) | "\(.app): \(.kind) \(.namespace // "")/\(.name)"' "$PIN_DIR/now.json")"
     if [[ -n "$doomed" ]]; then ex_warn "the commit deletes, with its data:"$'\n'"$doomed"; return 3; fi
     # Without pruning, a deleted object would keep its tier from going on.
     _pin_apply "$PIN_DIR/wave" "$2" true || return 1

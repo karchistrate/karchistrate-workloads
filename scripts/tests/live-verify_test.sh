@@ -190,6 +190,8 @@ branch bad change 3
 request; touch "$FAKE/dooms"
 expect "what would delete data stops before it does" 0 "error live-verify Not run: the branch deletes a volume, namespace, CRD, database or topic."; on_main
 [[ "$(grep -c prune=True "$FAKE/log")" == 0 ]] || fail "it pruned"
+request; echo hook >"$FAKE/dooms"
+expect "so does a hook that wasn't listed before the pin" 0 "error live-verify Not run: the branch deletes a volume, namespace, CRD, database or topic."; on_main
 request; touch "$FAKE/sick"
 expect "a commit that doesn't become healthy fails" 0 "failure live-verify The Applications didn't become healthy on this commit, so no suite ran."; on_main
 
