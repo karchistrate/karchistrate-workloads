@@ -7,7 +7,7 @@ main.json     the ApplicationSets on main, as {name: ApplicationSet}
 lease.json    the Lease, if there is one
 job           exists while the guard Job does
 log           what changed the cluster
-dooms         exists: pruning would delete a Namespace
+dooms         exists: pruning would delete a Namespace. With the text "hook", one that is a hook
 sick          exists: Applications on another commit than main never become healthy
 """
 import json
@@ -52,7 +52,10 @@ def applications():
                     "sync": {"status": "OutOfSync" if doomed else "Synced", "comparedTo": {"sources": [source]}},
                     "health": {"status": "Degraded" if pinned and (state / "sick").exists() else "Healthy"},
                     "operationState": {"phase": "Succeeded"},
-                    "resources": [{"kind": "Namespace", "name": "keep", "requiresPruning": doomed}]}}
+                    # The second is a hook, like the databases' ObjectStores: listed so before the pin too.
+                    "resources": [{"kind": "Namespace", "name": "keep", "requiresPruning": doomed,
+                                   "hook": doomed and "hook" in (state / "dooms").read_text()},
+                                  {"kind": "ObjectStore", "name": "backups", "requiresPruning": True, "hook": True}]}}
 
 
 if words.startswith("get --raw /readyz"):
