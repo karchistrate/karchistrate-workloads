@@ -42,7 +42,7 @@ UNIT=archistrate-fresh-run
 # shellcheck disable=SC2034  # for run-lib.sh
 TITLE="The weekly run on a fresh cluster failed"
 CLUSTER=archistrate # quickstart.sh has no other name
-PORTS=(80 443 5432 6443 9094 9095) # kind/kind-config.yaml
+: "${FRESH_PORTS:=80 443 5432 6443 9094 9095}" # kind/kind-config.yaml
 : "${FRESH_WITHOUT:=kafka,opensearch}" "${FRESH_REF:=main}" "${FRESH_KEEP:=0}" "${FRESH_DRY_RUN:=0}" "${FRESH_WAIT:=1800}"
 : "${FRESH_DIR:=$HOME/.local/state/archistrate/fresh}"
 DRY_RUN="$FRESH_DRY_RUN"
@@ -77,8 +77,8 @@ isolated() {
   local -a env=(HOME="$RUN/home" PATH="$PATH" TMPDIR="$RUN/tmp" LANG="${LANG:-C}" USER="${USER:-$(id -un)}"
     KUBECONFIG="$RUN/home/.kube/config_kind" HOSTS_FILE="$RUN/hosts" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
     ARCHISTRATE_PLATFORM_DIR="$PLATFORM" FRESH_DIR="$FRESH_DIR"
-    # Where the bootstrap waits an hour by default. A tier that never comes shall not take that long.
-    QUICKSTART_WAIT="$FRESH_WAIT" SEED_NAMESPACE_TIMEOUT=2700 CNPG_BOOTSTRAP_TIMEOUT=2700)
+    # Where the bootstrap waits an hour by default. The seeds wait for the tiers, one after another.
+    QUICKSTART_WAIT="$FRESH_WAIT" SEED_NAMESPACE_TIMEOUT=$((FRESH_WAIT + 900)) CNPG_BOOTSTRAP_TIMEOUT=$((FRESH_WAIT + 900)))
   for name in DOCKER_HOST DOCKER_CONTEXT OPENAI_API_KEY; do
     [[ -z "${!name:-}" ]] || env+=("$name=${!name}")
   done
@@ -142,7 +142,7 @@ free_for_us() {
     left="$(remove_all)"
     [[ -z "$left" ]] || die2 "cannot delete $left."
   fi
-  for port in "${PORTS[@]}"; do
+  for port in $FRESH_PORTS; do
     ! (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null || not_now "port $port of this machine is in use, and the cluster needs it."
   done
 }

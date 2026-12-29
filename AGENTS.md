@@ -74,6 +74,8 @@ that isn't an input.
 * **A new path needs a line in `scripts/live-verify/workloads.map`** (one for a new example is there already): which suites
   test it. `scripts/test.sh` fails without it. `scripts/live-verify.sh suites workloads` prints the suites of your branch: put
   them and their result into the handoff.
-* **`scripts/weekly-run.sh` posts failed checks to a public issue.** It publishes a name only as the source has it in
+* **A new suite or example needs a line in `scripts/fresh/needs.map`:** the platform's tiers that it needs. `scripts/fresh-run.sh`
+  builds the platform on a new cluster on this machine and runs the suites that fit. `scripts/test.sh` fails without the line.
+* **`scripts/weekly-run.sh` and `scripts/fresh-run.sh` post failed checks to a public issue.** They publish a name only as the source has it in
   `check "<name>"` (or `expect`, `expect_error`, `xp_check`, `fail`). Write the name there, and what was observed after it:
   `  FAIL <name>: <observed>`.
