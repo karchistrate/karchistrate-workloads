@@ -1,0 +1,49 @@
+# Which suites test a changed path of this repo. The format is described in platform.map.
+# {suite} is the name of an example, or of a file in scripts/suites/ without its number.
+
+agents = 01-hello-agent 02-mcp-actor-jwt 03-per-user-tools 04-registry 05-edge-exposure 06-egress-and-secrets 07-ambient-agent 08-approval-gate
+
+**/*.md                             none    -
+**/.gitkeep                         none    -
+.gitattributes                      none    -
+.gitignore                          none    -
+.shellcheckrc                       none    -
+.yamllint.yaml                      none    -
+Cargo.lock                          none    -
+Cargo.toml                          none    -
+LICENSE                             none    -
+NOTICE                              none    -
+deny.toml                           none    -
+platform-contract.lock              none    -
+rust-toolchain.toml                 none    -
+.github/**                          none    -
+docs/**                             none    -
+
+# 04-registry publishes the server and the agent of example 02.
+examples/02-mcp-actor-jwt/**        clone   02-mcp-actor-jwt 04-registry
+examples/08-approval-gate/**        clone   08-approval-gate full
+examples/{suite}/**                 clone   {suite}
+examples/_lib/tests/**              none    -
+examples/_lib/kafka.sh              clone   07-ambient-agent 11-kafka-markets
+examples/_lib/registry.sh           clone   04-registry
+examples/_lib/rustfs.sh             clone   11-kafka-markets
+examples/_lib/polaris.*             clone   11-kafka-markets
+examples/_lib/kagent.sh             clone   agents
+examples/_lib/substrate.sh          clone   agents
+examples/_lib/**                    clone   all
+
+scripts/suites/{suite}.sh           clone   {suite}
+scripts/verify-all.sh               clone   all
+# These run on the workstation or in CI, and have their own tests.
+scripts/tests/**                    none    -
+scripts/images/**                   none    -
+scripts/weekly/**                   none    -
+scripts/live-verify/**              none    -
+scripts/cluster-lock.sh             none    -
+scripts/lint.sh                     none    -
+scripts/live-verify.sh              none    -
+scripts/render.sh                   none    -
+scripts/run-lib.sh                  none    -
+scripts/rust.sh                     none    -
+scripts/test.sh                     none    -
+scripts/weekly-run.sh               none    -

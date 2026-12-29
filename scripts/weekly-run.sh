@@ -28,29 +28,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=../examples/_lib/oidc.sh
 source "$ROOT/examples/_lib/oidc.sh"
+# shellcheck source=run-lib.sh
+source "$ROOT/scripts/run-lib.sh"
 
 UNIT=archistrate-weekly-run
 TITLE="The weekly run failed"
-: "${WEEKLY_REF:=main}" "${WEEKLY_DRY_RUN:=0}" "${WEEKLY_DIR:=$HOME/.local/state/archistrate/weekly}" "${KIND_REMOTE_SSH:=}"
-: "${WEEKLY_PAUSE:=20}" # between two tries to reach the Mac or the cluster
+: "${WEEKLY_REF:=main}" "${WEEKLY_DRY_RUN:=0}" "${WEEKLY_DIR:=$HOME/.local/state/archistrate/weekly}"
 WORKLOADS="$WEEKLY_DIR/archistrate-workloads" PLATFORM="$WEEKLY_DIR/archistrate-platform"
 
 usage() { sed -n '/^# Usage:/,/^# Env/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
-die2() { printf 'Error: %s\n' "$*" >&2; exit 2; }
-not_now() { ex_warn "$*"; exit 75; }
-
-# github_repo <checkout>: owner/name of its origin
-github_repo() { git -C "$1" remote get-url origin | sed -nE 's#^(https://|git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//'; }
-
 # --- install --------------------------------------------------------------
-clone() { # <from> <to>: over HTTPS, so it needs no key
-  local repo
-  [[ ! -d "$2/.git" ]] || return 0
-  repo="$(github_repo "$1")"
-  [[ -n "$repo" ]] || die2 "the origin of $1 is not on github.com."
-  git clone --quiet "https://github.com/$repo.git" "$2"
-}
-
 install_units() {
   local tool dir path="" units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/archistrate" kubeconfig
   ex_require systemctl realpath
@@ -110,62 +97,20 @@ report_no_start() {
 }
 
 # --- run ------------------------------------------------------------------
-update() { # <clone> <ref>
-  git -C "$1" fetch --quiet --prune origin || not_now "cannot fetch $1."
-  git -C "$1" checkout --quiet --force --detach "origin/$2" || die2 "no branch $2 in $1."
-  git -C "$1" clean -fdq
-}
-
-# keep_awake: until it is killed. `caffeinate` ends with its connection, also if this machine
-# crashes, and nobody else's is touched. -t: in case the Mac never learns that we are gone.
-keep_awake() {
-  local connection=""
-  trap '[[ -z "$connection" ]] || kill "$connection" 2>/dev/null; exit 0' TERM
-  while :; do
-    ssh -tt "${SSH_OPTIONS[@]}" "$KIND_REMOTE_SSH" 'exec caffeinate -i -s -t 14400' </dev/null >/dev/null 2>&1 & connection=$!
-    wait "$connection" || true
-    sleep "$WEEKLY_PAUSE" & wait $! # the network was gone: again
-  done
-}
-SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-
-# try <what>...: up to 10 times. A Mac that sleeps needs a moment to answer.
-try() {
-  local i
-  for i in {1..10}; do
-    ! "$@" >/dev/null 2>&1 || return 0
-    (( i == 10 )) || sleep "$WEEKLY_PAUSE"
-  done
-  return 1
-}
-
-# The suites reach the cluster through names, and use-cluster.sh can point those at another one.
-names_lead_to_cluster() {
-  local server host
-  server="$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's#^https?://##; s#[:/].*##')"
-  [[ "$server" != 0.0.0.0 ]] || server=127.0.0.1
-  host="$(sed -E 's#^https?://##; s#[:/].*##' <<<"$EX_OIDC_ISSUER")"
-  [[ "$(getent ahostsv4 "$host" | awk 'NR == 1 {print $1}')" == "$(getent ahostsv4 "$server" | awk 'NR == 1 {print $1}')" ]]
-}
-
-CHILD="" AWAKE=""
+CHILD=""
 # shellcheck disable=SC2329  # called by the traps
 finish() { [[ -z "$AWAKE" ]] || kill "$AWAKE" 2>/dev/null || true; }
 
 run() { # [verify-all option...]
-  local rc=0 dir user_of_cluster
+  local rc=0 dir
   trap finish EXIT
   trap '[[ -n "$CHILD" ]] || exit 130; kill -TERM "$CHILD" 2>/dev/null || true' INT TERM
 
-  if [[ -n "$KIND_REMOTE_SSH" ]]; then
-    try ssh "${SSH_OPTIONS[@]}" "$KIND_REMOTE_SSH" true || not_now "cannot reach the kind host with SSH."
-    ssh "${SSH_OPTIONS[@]}" "$KIND_REMOTE_SSH" 'command -v caffeinate' >/dev/null || die2 "the kind host has no caffeinate: it can't be kept awake."
-    keep_awake 9>&- & AWAKE=$!
+  wait_for_cluster
+  # A test of a branch (live-verify.sh) that ended badly: back to main first.
+  if [[ -n "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" -o json | jq -r --arg key "$EX_PIN_ANNOTATION" '.metadata.annotations[$key] // ""')" ]]; then
+    "$ROOT/scripts/live-verify.sh" restore 9>&- || not_now "Argo CD could not be put back to main."
   fi
-  try kubectl --request-timeout=10s get --raw /readyz || not_now "the cluster doesn't answer."
-  names_lead_to_cluster || not_now "$EX_OIDC_ISSUER doesn't lead to this cluster (use-cluster.sh status)."
-  user_of_cluster="$("$ROOT/scripts/cluster-lock.sh" status)" || not_now "cannot read the cluster's lock."
-  [[ "$user_of_cluster" == free ]] || not_now "the cluster is in use by $user_of_cluster."
 
   dir="${XDG_STATE_HOME:-$HOME/.local/state}/archistrate/verify-all/weekly-$(date -u +%Y-%m-%dT%H%M%SZ)"
   # 9 is the lock of `run`: a child that outlives us must not keep it.

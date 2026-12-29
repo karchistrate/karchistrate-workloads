@@ -19,13 +19,15 @@ stub "$TMP/bin/kubectl" 'case "$*" in
   *readyz*) [[ ! -e "$STATE/cluster-down" ]] ;;
   "config view"*) echo https://192.0.2.7:6443 ;;
   *"get lease"*) cat "$STATE/lease" 2>/dev/null || true ;;
+  *"get application "*) [[ ! -e "$STATE/pinned" ]] || echo "{\"metadata\": {\"annotations\": {\"platform.archistrate.dev/live-verify\": \"abc\"}}}" ;;
 esac'
 stub "$TMP/bin/getent" '[[ "$2" == 192.0.2.7 || ! -e "$STATE/other-cluster" ]] && echo "192.0.2.7 STREAM" || echo "127.0.0.1 STREAM"'
 export PATH="$TMP/bin:$PATH"
 
-cp "$REPO/scripts/"{weekly-run,cluster-lock}.sh "$TMP/work/scripts/"
+cp "$REPO/scripts/"{weekly-run,cluster-lock,run-lib}.sh "$TMP/work/scripts/"
 cp "$REPO/scripts/weekly/report.py" "$TMP/work/scripts/weekly/"
 cp -R "$REPO/examples/_lib" "$TMP/work/examples/"
+stub "$TMP/work/scripts/live-verify.sh" 'echo "live-verify $*" >>"$STATE/verify"; [[ ! -e "$STATE/stays-pinned" ]]'
 stub "$TMP/work/scripts/verify-all.sh" 'echo "$*" >>"$STATE/verify"
 trap "echo torn-down >>\"$STATE/verify\"; exit 130" TERM
 if [[ -e "$STATE/hang" ]]; then touch "$STATE/running"; sleep 30 & wait $!; fi
@@ -130,6 +132,13 @@ expect_exit 75 "not now: somebody uses the cluster"
 fresh; exec 8>"$WEEKLY_DIR/lock"; flock 8
 expect_exit 75 "not now: another weekly run"
 exec 8>&-
+
+fresh; touch "$STATE/pinned"
+expect_exit 0 "after a branch test that ended badly, Argo CD goes back to main first"
+[[ "$(head -1 "$STATE/verify")" == "live-verify restore" && "$(wc -l <"$STATE/verify")" == 2 ]] || fail "the order"
+fresh; touch "$STATE/pinned" "$STATE/stays-pinned"
+expect_exit 75 "and if it can't, nothing runs"
+[[ "$(wc -l <"$STATE/verify")" == 1 ]] || fail "it ran"
 
 fresh; echo 2 >"$STATE/rc"
 expect_exit 2 "a run that can't start is reported, without the reason"

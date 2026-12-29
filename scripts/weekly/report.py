@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Turn a result.json of verify-all.sh into the text of a public GitHub issue.
 
-Usage: report.py <result.json> <workloads checkout> <platform checkout>
+Usage: report.py [--status] <result.json> <workloads checkout> <platform checkout>
+  --status   one line for a commit status (live-verify.sh) instead
 
-The issue is public, and a failure in result.json can quote what a server answered. So
+Both are public, and a failure in result.json can quote what a server answered. So
 nothing is copied from it but the result, the date and the commits. The rest is text that
 is public already or fixed here:
   suite    a name that verify-all.sh has from a file name
@@ -145,8 +146,20 @@ def report(result, workloads, platform):
     return "\n".join(lines) + "\n"
 
 
+def status(result, workloads, platform):
+    """The same names in one line. GitHub cuts it at 140 characters, so the count comes first."""
+    suites = result["suites"]
+    failed = [suite for suite in suites if suite["result"] != "passed"]
+    line = f"{len(suites) - len(failed)} of {len(suites)} suites passed"
+    rows = dict.fromkeys(row for suite in failed for row in rows_of(suite, workloads, platform))
+    names = [" ".join(part for part in row if part).replace("`", "") for row in rows]
+    return line + (f". Failed: {'; '.join(names)}" if names else "") + "\n"
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit("Usage: report.py <result.json> <workloads checkout> <platform checkout>")
-    with open(sys.argv[1], encoding="utf-8") as file:
-        print(report(json.load(file), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])), end="")
+    arguments = [argument for argument in sys.argv[1:] if argument != "--status"]
+    if len(arguments) != 3:
+        sys.exit("Usage: report.py [--status] <result.json> <workloads checkout> <platform checkout>")
+    with open(arguments[0], encoding="utf-8") as file:
+        text = (status if "--status" in sys.argv else report)(json.load(file), *map(pathlib.Path, arguments[1:]))
+    print(text, end="")
