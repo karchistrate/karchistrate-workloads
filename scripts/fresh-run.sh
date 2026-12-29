@@ -294,7 +294,7 @@ run() { # <platform branch>
   free_for_us
   HAS_RUN=1
   (umask 077; mkdir -p "$RUN/home/.kube" "$RUN/tmp")
-  git clone --quiet "$PLATFORM_CLONE" "$PLATFORM"
+  git -c advice.detachedHead=false clone --quiet "$PLATFORM_CLONE" "$PLATFORM"
   COMMIT="$(git -C "$PLATFORM" rev-parse HEAD)"
   cp /etc/hosts "$RUN/hosts"
   # Before anything is created. A check of the platform must not run against somebody's real one.
