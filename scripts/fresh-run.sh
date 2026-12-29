@@ -260,7 +260,7 @@ delete_stage() {
 # shellcheck disable=SC2329  # called by the trap
 finish() {
   local rc=$?
-  trap '' INT TERM
+  trap '' INT TERM HUP
   if (( UP )); then STOP=1; delete_stage || true
   elif (( HAS_RUN )) && [[ "$FRESH_KEEP" != 1 && -e "$RUN" ]]; then remove_all >/dev/null || true; fi
   exit "$rc"
@@ -289,7 +289,7 @@ write_result() {
 run() { # <platform branch>
   local branch="$1" rc=0 start chosen bundle result
   trap finish EXIT
-  trap stop INT TERM
+  trap stop INT TERM HUP # HUP: the terminal was closed
 
   free_for_us
   HAS_RUN=1
