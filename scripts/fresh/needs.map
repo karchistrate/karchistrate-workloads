@@ -1,0 +1,22 @@
+# What each suite needs to be on a fresh cluster (scripts/fresh-run.sh): <suite> [<need>...]
+# A suite runs if everything it needs is there. A need is an optional tier of the platform, as its
+# `kind/scripts/quickstart.sh tiers` lists them, or `openai-key`: OPENAI_API_KEY is set, so that
+# agents get answers. The core tiers are always there. A tier's own needs don't have to be repeated.
+# scripts/test.sh fails if a suite has no line.
+
+argocd
+spark-smoke         spark
+kafka-smoke         kafka
+# --lake reads the tables that spark-smoke writes.
+clickhouse          clickhouse spark
+
+00-smoke
+01-hello-agent      kagent openai-key
+02-mcp-actor-jwt    kagent openai-key
+03-per-user-tools   kagent openai-key
+04-registry         agentregistry openai-key
+05-edge-exposure    kagent openai-key
+06-egress-and-secrets  kagent openai-key
+07-ambient-agent    kagent kafka argo-workflows openai-key
+08-approval-gate    kagent argo-workflows openai-key
+11-kafka-markets    spark clickhouse

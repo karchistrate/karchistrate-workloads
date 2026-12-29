@@ -32,21 +32,19 @@ source "$ROOT/examples/_lib/oidc.sh"
 source "$ROOT/scripts/run-lib.sh"
 
 UNIT=archistrate-weekly-run
+# shellcheck disable=SC2034  # for run-lib.sh
 TITLE="The weekly run failed"
 : "${WEEKLY_REF:=main}" "${WEEKLY_DRY_RUN:=0}" "${WEEKLY_DIR:=$HOME/.local/state/archistrate/weekly}"
+# shellcheck disable=SC2034  # for run-lib.sh
+DRY_RUN="$WEEKLY_DRY_RUN"
 WORKLOADS="$WEEKLY_DIR/archistrate-workloads" PLATFORM="$WEEKLY_DIR/archistrate-platform"
 
 usage() { sed -n '/^# Usage:/,/^# Env/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 # --- install --------------------------------------------------------------
 install_units() {
-  local tool dir path="" units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/archistrate" kubeconfig
+  local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/archistrate" kubeconfig
   ex_require systemctl realpath
-  # A unit doesn't get the PATH of a login shell.
-  for tool in kubectl kubectl-ate jq yq git gh curl openssl docker ssh python3; do
-    ex_require "$tool"
-    dir="$(dirname "$(command -v "$tool")")"
-    [[ ":$path:" == *":$dir:"* ]] || path="$path${path:+:}$dir"
-  done
+  path="$(unit_path kubectl kubectl-ate jq yq git gh curl openssl docker ssh python3)"
   # ~/.kube/config is a link that use-cluster.sh moves to another cluster.
   kubeconfig="$(realpath -e "${KUBECONFIG:-$HOME/.kube/config}")" || die2 "no kubeconfig."
   mkdir -p "$WEEKLY_DIR" "$units" "$config"
@@ -55,45 +53,12 @@ install_units() {
   update "$WORKLOADS" "$WEEKLY_REF"
   update "$PLATFORM" main
   [[ -x "$WORKLOADS/scripts/weekly-run.sh" ]] || die2 "$WEEKLY_REF has no scripts/weekly-run.sh."
-  printf '%s=%s\n' PATH "$path:/usr/bin:/bin" KUBECONFIG "$kubeconfig" KIND_REMOTE_SSH "$KIND_REMOTE_SSH" >"$config/weekly-run.env"
+  printf '%s=%s\n' PATH "$path" KUBECONFIG "$kubeconfig" KIND_REMOTE_SSH "$KIND_REMOTE_SSH" >"$config/weekly-run.env"
   cp "$ROOT/scripts/weekly/$UNIT".{service,timer} "$units/"
   systemctl --user daemon-reload
   [[ -n "$KIND_REMOTE_SSH" ]] || ex_warn "KIND_REMOTE_SSH is not set: the machine with the cluster is not kept awake."
   ex_log "Installed for $kubeconfig. The timer is not enabled by this script:"
   printf '  systemctl --user enable --now %s.timer    # every week\n  systemctl --user start --no-block %s      # one run, now\n' "$UNIT" "$UNIT" >&2
-}
-
-# --- the issue ------------------------------------------------------------
-# post <failed|passed> <text file>: opens the issue, or comments on the open one.
-post() {
-  local repo number
-  repo="$(github_repo "$ROOT")"
-  if [[ "$WEEKLY_DRY_RUN" == 1 ]]; then ex_log "Would post to $repo ($1):"; cat "$2" >&2; return 0; fi
-  # Only our own: on a public repo anybody can open an issue with this title.
-  number="$(gh issue list -R "$repo" --state open --author @me --limit 200 --json number,title \
-    | jq -r --arg title "$TITLE" '[.[] | select(.title == $title) | .number] | min // empty')" || return 1
-  if [[ -n "$number" ]]; then gh issue comment "$number" -R "$repo" --body-file "$2"
-  elif [[ "$1" == failed ]]; then gh issue create -R "$repo" --title "$TITLE" --body-file "$2"
-  fi
-}
-
-report() { # <result.json>
-  local text state=failed
-  text="$(mktemp)"
-  python3 "$ROOT/scripts/weekly/report.py" "$1" "$ROOT" "$ARCHISTRATE_PLATFORM_DIR" >"$text" || { rm -f "$text"; return 1; }
-  if [[ "$(jq -r .result "$1")" == passed ]]; then state=passed
-  else printf '\nThe logs are on the machine that ran it. Later runs are in the comments.\n' >>"$text"; fi
-  post "$state" "$text" || { rm -f "$text"; return 1; }
-  rm -f "$text"
-}
-
-report_no_start() {
-  local text rc=0
-  text="$(mktemp)"
-  echo "The weekly run could not start, so nothing was tested. The reason is in the log of the machine that runs it." >"$text"
-  post failed "$text" || rc=1
-  rm -f "$text"
-  return "$rc"
 }
 
 # --- run ------------------------------------------------------------------

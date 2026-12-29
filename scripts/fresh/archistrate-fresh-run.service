@@ -1,0 +1,20 @@
+# Installed by scripts/fresh-run.sh install. It runs the script of its own clone, which
+# updates itself to main first.
+[Unit]
+Description=Build the platform on a new kind cluster on this machine, test it, delete it
+Documentation=https://github.com/archistrate/archistrate-workloads/blob/main/examples/README.md
+# "Not now" (exit code 75) is tried again every 30 minutes, 12 times.
+StartLimitIntervalSec=12h
+StartLimitBurst=12
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/archistrate/fresh-run.env
+ExecStart=%h/.local/state/archistrate/fresh/archistrate-workloads/scripts/fresh-run.sh run
+Restart=on-failure
+RestartPreventExitStatus=1 2 130
+RestartSec=30min
+# A stop reaches the script only, which deletes the cluster.
+KillMode=mixed
+TimeoutStartSec=6h
+TimeoutStopSec=30min
