@@ -173,6 +173,17 @@ says "docs need no suite and no cluster" "success live-verify Nothing here chang
 upgrade="error live-verify Not run: an upgrade of a product with data can't be undone. Back up, merge, then run its suites."
 says "a new chart of a product with data is refused" "$upgrade" write infrastructure/charts/polaris/Chart.yaml x; untouched
 says "and so is a new version in its values" "$upgrade" write infrastructure/environments/kind/polaris/values.yaml 'tag: "2"'; untouched
+images() { # <as one string> <registry> <repository> <tag>: a product with data that writes images both ways
+  write infrastructure/environments/kind/polaris/images.yaml "$(printf 'db: "%s/db:%s"\nproxy:\n  registry: "%s"\n  repository: "%s"\n  tag: "%s"' "$1" "$4" "$2" "$3" "$4")"
+}
+g -C "$TMP/platform" checkout main
+(cd "$TMP/platform"; write infrastructure/environments/kind/settings.yaml $'global:\n  settings:\n    registry: ghcr.io/org/images # of all'
+  images ghcr.io/org/images ghcr.io org/images/proxy 1; g add -A; g commit -m images)
+# shellcheck disable=SC2016  # the setting's name, not its value
+setting='${settings.registry}'
+says "but not the same image, written with a setting" "success live-verify 1 of 1 suites passed" images "$setting" "$setting" proxy 1; on_main
+says "a new version of it is" "$upgrade" images "$setting" "$setting" proxy 2; untouched
+says "and another image" "$upgrade" images "$setting" "$setting" other 1; untouched
 says "but not another setting" "success live-verify 1 of 1 suites passed" write infrastructure/environments/kind/polaris/other.yaml 'replicas: 2'; on_main
 partly="error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"
 says "a database stays on main, and what that leaves out is reported" "$partly" write infrastructure/environments/kind/polaris/kind-polaris-db/db-values.yaml 'size: 2'; on_main
