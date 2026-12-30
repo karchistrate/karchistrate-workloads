@@ -92,6 +92,34 @@ journalctl --user -u archistrate-weekly-run                     # what it did
   the script has it, with `…` for a variable. The logs stay on the machine, next to those of the runs by hand.
 * **One issue at a time:** later runs comment on the open one, also when they pass. Close it when it is solved.
 
+### On a fresh cluster
+
+[`scripts/fresh-run.sh`](../scripts/fresh-run.sh) builds the platform on a new kind cluster on this machine, from nothing, runs
+the suites that fit, and deletes it. It finds what a cluster that exists hides: a wrong order, a missing seed, a deadlock.
+
+```bash
+export FRESH_WITHOUT=agentgateway,kafka,monitoring       # tiers to leave out; the default is kafka,opensearch
+scripts/fresh-run.sh run                                 # one run, now, of the platform's main
+scripts/fresh-run.sh run <branch>                        # of a branch of the platform that is pushed
+scripts/fresh-run.sh install                             # clones and units; enables nothing
+systemctl --user enable --now archistrate-fresh-run.timer   # every week, Saturdays at 09:00
+```
+
+* **Needs** Docker, `kind`, `helm` and the tools above, the kernel settings that `quickstart.sh up` makes once, and memory:
+  12 GiB for Docker with only the core tiers, as above, or 17 GiB with the default.
+* **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which tiers each one needs. The core tiers are
+  enough for `argocd` and `00-smoke`. The examples with an agent also need `OPENAI_API_KEY`. The run says what it leaves out.
+* **It checks the bootstrap too:** no step ended with a warning, every tier has its ApplicationSet, and the seeded
+  administrator can sign in to Argo CD with Keycloak.
+* **It never touches another cluster.** If this machine has a kind cluster `archistrate` that it didn't create, it doesn't start.
+  Its commands get no token and no kubeconfig of yours, and no check runs unless the platform's names lead to 127.0.0.1. On
+  Linux they do so only for the run: your `/etc/hosts` stays as it is, so the live cluster can be in use meanwhile.
+* **Nothing is left:** cluster, clone, data, CA and vaults are deleted, also after a failure or Ctrl-C. The logs stay, with the
+  state of the Applications, pods and events if something failed. `FRESH_KEEP=1` keeps the cluster, `fresh-run.sh clean`
+  deletes it. Docker keeps the node image.
+* **The result** is a `result.json` as above, with the suite `fresh-cluster` for the bootstrap. A failure of `main` goes to an
+  issue of its own, in the same way. That of a branch is only printed.
+
 ### Before a merge
 
 [`scripts/live-verify.sh`](../scripts/live-verify.sh) tests a branch of this repo or of the platform on the live cluster: the

@@ -38,8 +38,10 @@ scripts/verify-all.sh               clone   all
 scripts/tests/**                    none    -
 scripts/images/**                   none    -
 scripts/weekly/**                   none    -
+scripts/fresh/**                    none    -
 scripts/live-verify/**              none    -
 scripts/cluster-lock.sh             none    -
+scripts/fresh-run.sh                none    -
 scripts/lint.sh                     none    -
 scripts/live-verify.sh              none    -
 scripts/render.sh                   none    -

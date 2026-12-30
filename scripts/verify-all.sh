@@ -319,9 +319,13 @@ write_result() {
 FAILED=0 CLUSTER_LOST=0
 CONTEXT="$(kubectl config current-context)"
 # While live-verify.sh tests a branch, the root Application says which commit it pinned.
-deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" -o json \
+deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" --ignore-not-found -o json \
   | jq -r --arg key "$EX_PIN_ANNOTATION" '.metadata.annotations[$key] // .status.sync.revision')" \
   || die2 "cannot read Application $EX_ROOT_APP."
+# A cluster that was bootstrapped from a branch doesn't have that one: then the commit that all Applications have.
+[[ -n "$deployed" ]] || deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get applications -o json \
+  | jq -r '[.items[].status.sync | .revision // empty, .revisions[]?] | unique | if length == 1 then .[0] else "\(length) commits" end')" \
+  || die2 "cannot read the Applications."
 PLATFORM="$(repo "$ARCHISTRATE_PLATFORM_DIR" | jq -c --arg deployed "$deployed" '. + {deployed: $deployed}')"
 WORKLOADS="$(repo "$ROOT")"
 [[ "$(jq -r .commit <<<"$PLATFORM")" == "$deployed" ]] \

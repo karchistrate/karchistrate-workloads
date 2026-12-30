@@ -18,7 +18,7 @@ import pathlib
 import re
 import sys
 
-STAGES = ("check", "deploy", "verify", "teardown")
+STAGES = ("check", "deploy", "verify", "teardown", "create", "delete")
 CALLS = re.compile(r'\b(?:check|expect|expect_error|xp_check|fail)[ \t]+"')
 # What verify-all.sh compares after a suite, by its key in "changes".
 COMPARED = {
@@ -85,6 +85,8 @@ def names_in(text):
 
 def sources(suite, workloads, platform):
     """The scripts of a suite, and the platform's scripts that it calls."""
+    if suite == "fresh-cluster":  # fresh-run.sh itself: creating and deleting the cluster
+        return [(workloads / "scripts/fresh-run.sh").read_text()]
     own = sorted((workloads / "examples" / suite).rglob("*.sh")) + sorted((workloads / "scripts/suites").glob(f"[0-9][0-9]-{suite}.sh"))
     texts = [path.read_text() for path in own]
     for text in list(texts):

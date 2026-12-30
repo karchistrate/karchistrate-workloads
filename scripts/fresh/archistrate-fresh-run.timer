@@ -1,0 +1,12 @@
+# Installed by scripts/fresh-run.sh install; enable it yourself.
+[Unit]
+Description=Weekly test of the platform on a new kind cluster
+
+[Timer]
+# The day before the weekly run (archistrate-weekly-run.timer).
+OnCalendar=Sat 09:00
+# Catch up on a run that was missed because the machine was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

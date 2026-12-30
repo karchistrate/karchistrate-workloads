@@ -1,12 +1,15 @@
 # shellcheck shell=bash
 # ---------------------------------------------------------------------------
-# What weekly-run.sh and live-verify.sh share: their clones, and a cluster that is awake,
-# reachable and free. Sourced after examples/_lib/oidc.sh.
+# What weekly-run.sh, fresh-run.sh and live-verify.sh share: their clones, the GitHub issue, and
+# a cluster that is awake, reachable and free. Sourced after examples/_lib/oidc.sh.
 #
 #   die2 / not_now <text>       exit 2 (somebody has to fix it) / exit 75 (try again later)
 #   github_repo <checkout>      owner/name of its origin
 #   clone <from> <to>           over HTTPS, so it needs no key
 #   update <clone> <branch>     to the newest commit of that branch
+#   unit_path <tool>...         the PATH that a systemd unit needs for them
+#   report <result.json>        post it to the issue $TITLE (DRY_RUN=1: print it)
+#   report_no_start             the same for a run that couldn't start
 #   wait_for_cluster            or not_now. Sets AWAKE, the process that keeps the Mac awake:
 #                               kill it at the end
 # ---------------------------------------------------------------------------
@@ -34,6 +37,51 @@ update() { # <clone> <ref>
   git -C "$1" clean -fdq
 }
 
+# unit_path <tool>...: a unit doesn't get the PATH of a login shell.
+unit_path() {
+  local tool dir path=""
+  for tool in "$@"; do
+    ex_require "$tool"
+    dir="$(dirname "$(command -v "$tool")")"
+    [[ ":$path:" == *":$dir:"* ]] || path="$path${path:+:}$dir"
+  done
+  printf '%s:/usr/bin:/bin\n' "$path"
+}
+
+# --- the issue ------------------------------------------------------------
+# post_issue <failed|passed> <text file>: opens the issue $TITLE, or comments on the open one.
+post_issue() {
+  local repo number
+  repo="$(github_repo "$ROOT")"
+  if [[ "${DRY_RUN:-0}" == 1 ]]; then ex_log "Would post to $repo ($1):"; cat "$2" >&2; return 0; fi
+  # Only our own: on a public repo anybody can open an issue with this title.
+  number="$(gh issue list -R "$repo" --state open --author @me --limit 200 --json number,title \
+    | jq -r --arg title "$TITLE" '[.[] | select(.title == $title) | .number] | min // empty')" || return 1
+  if [[ -n "$number" ]]; then gh issue comment "$number" -R "$repo" --body-file "$2"
+  elif [[ "$1" == failed ]]; then gh issue create -R "$repo" --title "$TITLE" --body-file "$2"
+  fi
+}
+
+report() { # <result.json>
+  local text state=failed
+  text="$(mktemp)"
+  python3 "$ROOT/scripts/weekly/report.py" "$1" "$ROOT" "$ARCHISTRATE_PLATFORM_DIR" >"$text" || { rm -f "$text"; return 1; }
+  if [[ "$(jq -r .result "$1")" == passed ]]; then state=passed
+  else printf '\nThe logs are on the machine that ran it. Later runs are in the comments.\n' >>"$text"; fi
+  post_issue "$state" "$text" || { rm -f "$text"; return 1; }
+  rm -f "$text"
+}
+
+report_no_start() {
+  local text rc=0
+  text="$(mktemp)"
+  echo "The weekly run could not start, so nothing was tested. The reason is in the log of the machine that runs it." >"$text"
+  post_issue failed "$text" || rc=1
+  rm -f "$text"
+  return "$rc"
+}
+
+# --- the cluster ----------------------------------------------------------
 # keep_awake: until it is killed. `caffeinate` ends with its connection, also if this machine
 # crashes, and nobody else's is touched. -t: in case the Mac never learns that we are gone.
 keep_awake() {
