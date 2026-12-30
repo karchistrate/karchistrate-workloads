@@ -15,4 +15,4 @@ configurations:
   - images-in-workflows.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate
-    digest: sha256:f37217ebe2e1b036bbd1d65176acc3aeb23e46f52a7c53ebdc9069c145c2d1f2
+    digest: sha256:1d4973c5a89e20b0637aceff058f0d48fe407cd8c1025109029440461f287261
