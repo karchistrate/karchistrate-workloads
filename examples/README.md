@@ -98,7 +98,7 @@ journalctl --user -u karchistrate-weekly-run                     # what it did
 the suites that fit, and deletes it. It finds what a cluster that exists hides: a wrong order, a missing seed, a deadlock.
 
 ```bash
-export FRESH_WITHOUT=agentgateway,kafka,monitoring       # tiers to leave out; the default is kafka,opensearch
+export FRESH_PRODUCTS=kagent                             # what to build, with all that it needs; the default is the profile `light`
 scripts/fresh-run.sh run                                 # one run, now, of the platform's main
 scripts/fresh-run.sh run <branch>                        # of a branch of the platform that is pushed
 scripts/fresh-run.sh install                             # clones and units; enables nothing
@@ -106,10 +106,11 @@ systemctl --user enable --now karchistrate-fresh-run.timer   # every week, Satur
 ```
 
 * **Needs** Docker, `kind`, `helm` and the tools above, the kernel settings that `quickstart.sh up` makes once, and memory:
-  12 GiB for Docker with only the core tiers, as above, or 17 GiB with the default.
-* **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which tiers each one needs. The core tiers are
-  enough for `argocd` and `00-smoke`. The examples with an agent also need `OPENAI_API_KEY`. The run says what it leaves out.
-* **It checks the bootstrap too:** no step ended with a warning, every tier has its ApplicationSet, and the seeded
+  12 GiB for Docker with `FRESH_PRODUCTS=keycloak`, the smallest, or 17 GiB with the default. The platform's
+  `kind/scripts/quickstart.sh products` lists the products and profiles.
+* **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which products each one needs. The smallest
+  cluster is enough for `argocd` and `00-smoke`. The examples with an agent also need `OPENAI_API_KEY`. The run says what it leaves out.
+* **It checks the bootstrap too:** no step ended with a warning, every product has its ApplicationSet, and the seeded
   administrator can sign in to Argo CD with Keycloak.
 * **It never touches another cluster.** If this machine has a kind cluster `karchistrate` that it didn't create, it doesn't start.
   Its commands get no token and no kubeconfig of yours, and no check runs unless the platform's names lead to 127.0.0.1. On

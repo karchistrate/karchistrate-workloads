@@ -10,9 +10,9 @@ trap 'rm -rf "$TMP"' EXIT
 STATE="$TMP/state"
 export HOME="$TMP/home" FRESH_DIR="$TMP/fresh" XDG_STATE_HOME="$TMP/logs" FRESH_PORTS=1
 export CLOUDFLARE_API_TOKEN=owner KIND_PUBLIC_TLS=1 KUBECONFIG="$TMP/live-cluster" GHCR_TOKEN=owner
-unset FRESH_REF FRESH_KEEP FRESH_DRY_RUN FRESH_WITHOUT FRESH_WAIT OPENAI_API_KEY EX_LOCK_HOLDER
+unset FRESH_REF FRESH_KEEP FRESH_DRY_RUN FRESH_WITHOUT FRESH_PRODUCTS FRESH_WAIT OPENAI_API_KEY EX_LOCK_HOLDER
 RUN="$FRESH_DIR/run"
-mkdir -p "$HOME" "$TMP/bin" "$TMP/work/scripts/weekly" "$TMP/platform/kind/scripts" "$TMP/platform/infrastructure/environments/kind/applicationsets" "$FRESH_DIR"
+mkdir -p "$HOME" "$TMP/bin" "$TMP/work/scripts/weekly" "$TMP/platform/kind/scripts" "$TMP/platform/scripts/staging" "$FRESH_DIR"
 stub() { { printf '#!/usr/bin/env bash\nSTATE=%q RUN=%q\n' "$STATE" "$RUN"; cat; } >"$1"; chmod +x "$1"; }
 
 stub "$TMP/bin/docker" <<'END'
@@ -61,12 +61,17 @@ echo "quickstart $*" >>"$STATE/calls"; env >"$STATE/env"
 echo node-1 >"$STATE/nodes"; echo "$RUN/karchistrate-platform/local_mount" >"$STATE/mounts"
 mkdir -p "$HOME/.local/state/karchistrate/tls" "$(dirname "$0")/../../local_mount/data"
 echo ca >"$HOME/.local/state/karchistrate/tls/ca.crt"
-echo 'applicationSets: {exclude: "{kind-kafka.yaml,kind-opensearch.yaml}"}' >"$HOME/.local/state/karchistrate/quickstart-values.yaml"
+echo 'applicationSets: {products: [light]}' >"$HOME/.local/state/karchistrate/quickstart-values.yaml"
 if [[ -e "$STATE/hang" ]]; then touch "$STATE/running"; sleep 30; fi
 cat "$STATE/warnings" 2>/dev/null
 exit "$(cat "$STATE/up-rc")"
 END
-for tier in keycloak kagent kafka opensearch; do echo '{}' >"$TMP/platform/infrastructure/environments/kind/applicationsets/kind-$tier.yaml"; done
+# The platform's chart: what is deployed with these values.
+stub "$TMP/platform/scripts/staging/render-apps.sh" <<'END'
+[[ ! -e "$STATE/no-render" ]] || { echo "Error: no such product" >&2; exit 1; }
+[[ "$1 $2" == "sets kind" && "$(yq '.applicationSets.products[0]' "$3")" == light ]] || exit 1
+printf -- '---\nmetadata: {name: kind-%s}\n' keycloak kagent
+END
 cp "$REPO/scripts/"{fresh-run,run-lib}.sh "$TMP/work/scripts/"
 cp "$REPO/scripts/weekly/report.py" "$TMP/work/scripts/weekly/"
 cp -R "$REPO/scripts/fresh" "$TMP/work/scripts/"
@@ -104,7 +109,7 @@ says() { grep -qF "$1" "$TMP/output" || fail "the output doesn't say: $1"; }
 
 fresh
 expect_exit 0 "a run that passes creates, tests and deletes the cluster, and posts nothing"
-[[ "$(cat "$STATE/calls")" == "quickstart up --without kafka,opensearch --skip-host-setup
+[[ "$(cat "$STATE/calls")" == "quickstart up light --skip-host-setup
 verify-all --only argocd,00-smoke
 kind delete cluster --name karchistrate --kubeconfig $RUN/home/.kube/config_kind" && ! -e "$STATE/gh" ]] || fail "the calls"
 result '.result == "passed" and [.suites[].name] == ["fresh-cluster", "argocd"] and .suites[0].checks == {ok: 5, failed: 0, skipped: 0}
@@ -133,8 +138,12 @@ expect_exit 1 "a bootstrap that ends with an error fails, no suite runs, and the
 ! grep -q verify-all "$STATE/calls" || fail "a suite ran"
 posted '`the bootstrap ends without an error: exit code …`'; nothing_left
 fresh; echo keycloak >"$STATE/applicationsets"
-expect_exit 1 "a tier without its ApplicationSet fails"
-posted '`every tier has its ApplicationSet: not …`'; says "not kagent"
+expect_exit 1 "a product without its ApplicationSet fails"
+posted '`every product has its ApplicationSet: not …`'; says "not kagent"
+fresh; touch "$STATE/no-render"
+expect_exit 1 "a platform that can't say what it deploys fails"
+fresh; FRESH_WITHOUT=kafka expect_exit 2 "the old variable is refused, not ignored"
+[[ ! -s "$STATE/calls" ]] || fail "something ran"
 fresh; touch "$STATE/no-session"
 expect_exit 1 "a sign-in that gives no session fails"
 posted '`the seeded administrator signs in to Argo CD with Keycloak: …`'
