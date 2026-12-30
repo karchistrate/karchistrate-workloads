@@ -17,12 +17,12 @@ spec:
               value: >-
                 https://clickhouse-clickhouse-0-0-0.clickhouse-clickhouse-headless.clickhouse.svc.cluster.local:8443,
                 https://clickhouse-clickhouse-0-1-0.clickhouse-clickhouse-headless.clickhouse.svc.cluster.local:8443
-            - {name: CONSOLE_CLICKHOUSE_CA, value: /etc/archistrate/platform-ca/ca.crt}
+            - {name: CONSOLE_CLICKHOUSE_CA, value: /etc/karchistrate/platform-ca/ca.crt}
             - name: CONSOLE_CLICKHOUSE_USER
               valueFrom: {secretKeyRef: {name: clickhouse-console, key: username}}
             - name: CONSOLE_CLICKHOUSE_PASSWORD
               valueFrom: {secretKeyRef: {name: clickhouse-console, key: password}}
           volumeMounts:
-            - {name: platform-ca, mountPath: /etc/archistrate/platform-ca, readOnly: true}
+            - {name: platform-ca, mountPath: /etc/karchistrate/platform-ca, readOnly: true}
       volumes:
         - {name: platform-ca, configMap: {name: platform-ca-bundle}}

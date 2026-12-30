@@ -4,9 +4,9 @@
 # files; every setting can be overridden from the environment.
 #
 #   EX_LABEL_DOMAIN       label domain; every example object carries
-#                         <domain>/name=<NN-name>   (examples.platform.archistrate.dev)
+#                         <domain>/name=<NN-name>   (examples.platform.karchistrate.dev)
 #   EX_ALLOWED_CONTEXTS   kube contexts examples may touch, space separated
-#                         (kind-archistrate)
+#                         (kind-karchistrate)
 #   EX_REPO_URL           the Git URL Argo CD syncs from
 #   EX_REVISION           branch/tag/SHA to sync (default: see ex_revision)
 #   EX_ARGOCD_NAMESPACE   argocd
@@ -17,8 +17,8 @@
 #   EX_ROOT_APP           the Application that deploys the platform's ApplicationSets
 #   EX_PIN_ANNOTATION     on EX_ROOT_APP: the commit that scripts/live-verify.sh has pinned
 #                         the platform to, only while it tests a branch
-#   ARCHISTRATE_PLATFORM_DIR  platform clone, for its helper scripts
-#                         (../archistrate-platform next to this repo)
+#   KARCHISTRATE_PLATFORM_DIR  platform clone, for its helper scripts
+#                         (../karchistrate-platform next to this repo)
 # ---------------------------------------------------------------------------
 
 [[ -n "${_EX_CONFIG_LOADED:-}" ]] && return 0
@@ -27,19 +27,19 @@ _EX_CONFIG_LOADED=1
 EX_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EX_REPO_ROOT="$(cd "$EX_LIB_DIR/../.." && pwd)"
 
-: "${EX_LABEL_DOMAIN:=examples.platform.archistrate.dev}"
+: "${EX_LABEL_DOMAIN:=examples.platform.karchistrate.dev}"
 EX_NAME_LABEL="$EX_LABEL_DOMAIN/name"
-: "${EX_ALLOWED_CONTEXTS:=kind-archistrate}"
-: "${EX_REPO_URL:=https://github.com/archistrate/archistrate-workloads.git}"
+: "${EX_ALLOWED_CONTEXTS:=kind-karchistrate}"
+: "${EX_REPO_URL:=https://github.com/karchistrate/karchistrate-workloads.git}"
 : "${EX_REVISION:=}"
 : "${EX_ARGOCD_NAMESPACE:=argocd}"
 : "${EX_ARGOCD_PROJECT:=examples}"
 : "${EX_ROOT_APP:=kind-applicationsets}"
-: "${EX_PIN_ANNOTATION:=platform.archistrate.dev/live-verify}"
+: "${EX_PIN_ANNOTATION:=platform.karchistrate.dev/live-verify}"
 : "${EX_DESTINATION_SERVER:=https://kubernetes.default.svc}"
 : "${EX_TIMEOUT:=300}"
 : "${EX_QUICK:=0}"
-: "${ARCHISTRATE_PLATFORM_DIR:=$EX_REPO_ROOT/../archistrate-platform}"
+: "${KARCHISTRATE_PLATFORM_DIR:=$EX_REPO_ROOT/../karchistrate-platform}"
 
 ex_log()  { printf '==> %s\n' "$*" >&2; }
 ex_ok()   { printf '  ok   %s\n' "$*" >&2; }
@@ -67,7 +67,7 @@ ex_init() {
 
 # ex_platform_script <relative path>: absolute path of a platform helper script.
 ex_platform_script() {
-  local path="$ARCHISTRATE_PLATFORM_DIR/$1"
-  [[ -x "$path" ]] || ex_die "platform script not found: $path (clone archistrate-platform next to this repo or set ARCHISTRATE_PLATFORM_DIR)."
+  local path="$KARCHISTRATE_PLATFORM_DIR/$1"
+  [[ -x "$path" ]] || ex_die "platform script not found: $path (clone karchistrate-platform next to this repo or set KARCHISTRATE_PLATFORM_DIR)."
   printf '%s\n' "$path"
 }

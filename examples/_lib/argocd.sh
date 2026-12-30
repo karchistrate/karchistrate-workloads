@@ -62,7 +62,7 @@ ex_repo_credential() {
     --from-literal=password="$token" \
     --dry-run=client -o yaml \
     | kubectl label --local -f - argocd.argoproj.io/secret-type=repository \
-        app.kubernetes.io/part-of=archistrate-workloads-examples -o yaml \
+        app.kubernetes.io/part-of=karchistrate-workloads-examples -o yaml \
     | kubectl apply -f - >/dev/null
   ex_ok "Argo CD repo credential '$secret' applied (from $source)"
 }

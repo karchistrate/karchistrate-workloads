@@ -8,7 +8,7 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 kubectl -n "$ROUTE_NAMESPACE" get httproute "$ROUTE" >/dev/null 2>&1 \
   || ex_die "HTTPRoute $ROUTE_NAMESPACE/$ROUTE is missing. The platform owns the route to this agent (kagent tier manifests/agent-callers.yaml)."
 kubectl -n "$EX_ARGOCD_NAMESPACE" get appproject "$EX_ARGOCD_PROJECT" -o json \

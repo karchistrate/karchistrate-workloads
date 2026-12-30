@@ -24,9 +24,9 @@ Applications.
 
 Prerequisites:
 * a kind cluster from the platform's
-  [quickstart](https://github.com/archistrate/archistrate-platform/blob/main/QUICKSTART.md);
+  [quickstart](https://github.com/karchistrate/karchistrate-platform/blob/main/QUICKSTART.md);
 * `kubectl`, `jq` and `git`;
-* the archistrate-platform clone next to this one, because some helpers call its scripts;
+* the karchistrate-platform clone next to this one, because some helpers call its scripts;
 * for the examples with an agent (`01` to `08`): kagent with an OpenAI key. Export `OPENAI_API_KEY` before
   `quickstart.sh up`, or add it later with `scripts/bootstrap/deploy-kagent.sh kind` in the platform clone. The
   agents' answers cost a little on your OpenAI account.
@@ -76,9 +76,9 @@ issue of this repo. A systemd user timer on Linux or WSL starts it on Sundays at
 ```bash
 export KUBECONFIG=~/.kube/config-remote KIND_REMOTE_SSH=<user>@<mac>   # the cluster, and the Mac it runs on
 scripts/weekly-run.sh install                                   # clones and units; enables nothing
-systemctl --user enable --now archistrate-weekly-run.timer      # every week
-systemctl --user start --no-block archistrate-weekly-run        # one run, now
-journalctl --user -u archistrate-weekly-run                     # what it did
+systemctl --user enable --now karchistrate-weekly-run.timer      # every week
+systemctl --user start --no-block karchistrate-weekly-run        # one run, now
+journalctl --user -u karchistrate-weekly-run                     # what it did
 ```
 
 * **A missed run is caught up** the next time the machine is on. If the network or the cluster is away, or somebody holds
@@ -87,7 +87,7 @@ journalctl --user -u archistrate-weekly-run                     # what it did
   started goes on. `KIND_REMOTE_SSH` needs a key without a passphrase. Leave it out if the cluster is on this machine.
 * **This machine must stay awake too.** WSL also stops when its last window closes, and a run with it. The example that
   was deployed then stays, and the next run can't start until its `teardown.sh` has run. That is reported.
-* **It tests its own clones** in `~/.local/state/archistrate/weekly/`, so your checkouts can be on any branch.
+* **It tests its own clones** in `~/.local/state/karchistrate/weekly/`, so your checkouts can be on any branch.
 * **The issue is public**, so it names suites, stages and checks, and nothing that the cluster answered. A check appears as
   the script has it, with `…` for a variable. The logs stay on the machine, next to those of the runs by hand.
 * **One issue at a time:** later runs comment on the open one, also when they pass. Close it when it is solved.
@@ -102,7 +102,7 @@ export FRESH_WITHOUT=agentgateway,kafka,monitoring       # tiers to leave out; t
 scripts/fresh-run.sh run                                 # one run, now, of the platform's main
 scripts/fresh-run.sh run <branch>                        # of a branch of the platform that is pushed
 scripts/fresh-run.sh install                             # clones and units; enables nothing
-systemctl --user enable --now archistrate-fresh-run.timer   # every week, Saturdays at 09:00
+systemctl --user enable --now karchistrate-fresh-run.timer   # every week, Saturdays at 09:00
 ```
 
 * **Needs** Docker, `kind`, `helm` and the tools above, the kernel settings that `quickstart.sh up` makes once, and memory:
@@ -111,7 +111,7 @@ systemctl --user enable --now archistrate-fresh-run.timer   # every week, Saturd
   enough for `argocd` and `00-smoke`. The examples with an agent also need `OPENAI_API_KEY`. The run says what it leaves out.
 * **It checks the bootstrap too:** no step ended with a warning, every tier has its ApplicationSet, and the seeded
   administrator can sign in to Argo CD with Keycloak.
-* **It never touches another cluster.** If this machine has a kind cluster `archistrate` that it didn't create, it doesn't start.
+* **It never touches another cluster.** If this machine has a kind cluster `karchistrate` that it didn't create, it doesn't start.
   Its commands get no token and no kubeconfig of yours, and no check runs unless the platform's names lead to 127.0.0.1. On
   Linux they do so only for the run: your `/etc/hosts` stays as it is, so the live cluster can be in use meanwhile.
 * **Nothing is left:** cluster, clone, data, CA and vaults are deleted, also after a failure or Ctrl-C. The logs stay, with the
@@ -136,7 +136,7 @@ The result is the commit status `live-verify`. `failure`: a suite failed. `error
 scripts/live-verify.sh suites workloads                          # which suites test HEAD, and what they can't
 scripts/live-verify.sh suites platform                           # the same for the platform's checkout
 scripts/live-verify.sh install                                   # after weekly-run.sh install, whose settings it uses
-systemctl --user enable --now archistrate-live-verify.timer      # looks for requests every 5 minutes
+systemctl --user enable --now karchistrate-live-verify.timer      # looks for requests every 5 minutes
 scripts/live-verify.sh run platform <commit>                     # one test, now; posts nothing
 scripts/live-verify.sh restore                                   # Argo CD back to main, if a test left it on a branch
 ```
@@ -165,9 +165,9 @@ scripts/live-verify.sh restore                                   # Argo CD back 
 | `README.md` | What it proves, which AUTH.md/IDENTITIES.md layer, a diagram, the expected `verify.sh` output |
 
 Rules:
-* `_lib/guard.sh` refuses any context outside `EX_ALLOWED_CONTEXTS` (default `kind-archistrate`) or whose nodes aren't
+* `_lib/guard.sh` refuses any context outside `EX_ALLOWED_CONTEXTS` (default `kind-karchistrate`) or whose nodes aren't
   kind nodes.
-* Every object carries `examples.platform.archistrate.dev/name=<NN-name>` (the domain comes from
+* Every object carries `examples.platform.karchistrate.dev/name=<NN-name>` (the domain comes from
   [`_lib/config.sh`](_lib/config.sh)), so [`_lib/leftovers.sh`](_lib/leftovers.sh) can prove teardown is complete.
 * Namespaces are `ex-<NN-name>`. No secrets in Git: `deploy.sh` generates them.
 
@@ -196,7 +196,7 @@ Rules:
   creator can, and a session pins the Agent's Substrate actor template and tag), and the leftover check includes the
   Agent's Substrate objects ([`_lib/substrate.sh`](_lib/substrate.sh), [`_lib/kagent.sh`](_lib/kagent.sh)).
   Registering a new agent namespace is a platform PR (kagent README §3).
-* HTTPRoutes in `ex-*` can attach to both the edge `archistrate-gateway` and the `agentgateway` Gateway
+* HTTPRoutes in `ex-*` can attach to both the edge `platform-gateway` and the `agentgateway` Gateway
   (`allowedRoutes: All`).
 
 ## kind ↔ EKS

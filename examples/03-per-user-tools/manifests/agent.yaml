@@ -38,13 +38,13 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 03-per-user-tools: works with a small team
+        karchistrate-workloads example 03-per-user-tools: works with a small team
         notebook with the permissions of the user who is asking.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are team-notes-agent, an example agent of the Archistrate platform.
+        You are team-notes-agent, an example agent of the Karchistrate platform.
         You work with a small team notebook, always as the user you are talking to:
         whoami tells who that is, list_notes reads the notebook, add_note writes to it.
         Always call list_notes before you answer a question about the notes, and quote

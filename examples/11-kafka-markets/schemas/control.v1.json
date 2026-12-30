@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/control.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/control.v1.json",
   "title": "ex11 lab control v1",
   "description": "Desired state of a lab component (compacted topic ex11.lab.control.v1). Key <component> holds its spec (kind spec), key <component>/<ordinal> one instance's overrides of it (kind spec; the lab consumers, K.4b), key <component>/run/<run-id> a bounded run (kind run). A missing spec field means the Git default. Written by the console's Lab area (K.3) and deploy.sh.",
   "type": "object",

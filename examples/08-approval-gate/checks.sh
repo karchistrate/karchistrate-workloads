@@ -37,7 +37,7 @@ notice_id() {
 request() { # <title> <text>: the Workflow the tool server creates
   jq -n --arg id "$(notice_id "$1" "$2")" --arg title "$1" --arg text "$2" --arg template "$TEMPLATE" --arg by "$TOOL" '{
     apiVersion: "argoproj.io/v1alpha1", kind: "Workflow",
-    metadata: {name: $id, annotations: {"examples.platform.archistrate.dev/requested-by": $by}},
+    metadata: {name: $id, annotations: {"examples.platform.karchistrate.dev/requested-by": $by}},
     spec: {workflowTemplateRef: {name: $template},
            arguments: {parameters: [{name: "title", value: $title}, {name: "text", value: $text}]}}}'
 }
@@ -226,7 +226,7 @@ nothing_else_reachable() {
   for target in server argo kubernetes; do probe_says "$1" "$target" '^000 ' || return 1; done
 }
 asked_by_actor() {
-  [[ "$(workflow "$PROBED" | jq -r '.metadata.annotations["examples.platform.archistrate.dev/requested-by"]')" == "actor/$EX_NAMESPACE/"* ]]
+  [[ "$(workflow "$PROBED" | jq -r '.metadata.annotations["examples.platform.karchistrate.dev/requested-by"]')" == "actor/$EX_NAMESPACE/"* ]]
 }
 agent_checks() { # <file>
   PROBED="$(notice_id "Probe $RUN" "Asked by a probe")"

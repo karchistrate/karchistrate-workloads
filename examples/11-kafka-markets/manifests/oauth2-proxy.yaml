@@ -1,6 +1,6 @@
 # Keycloak sign-in in front of the console (D54, DESIGN §4.2), shaped like the
 # platform's oauth2-proxy-fronted UIs (e.g. jaeger-oauth2-proxy):
-#   browser -> kgateway (TLS, https://kafka-lab.kind.archistrate.dev)
+#   browser -> kgateway (TLS, https://kafka-lab.kind.karchistrate.dev)
 #     -> kafka-console-oauth2-proxy :4180 (client ex-11-kafka-markets-console)
 #     -> kafka-console :8080 (re-validates the forwarded access token)
 # Only users with realm role kafka-viewer or kafka-admin (groups kafka-viewers,
@@ -38,13 +38,13 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: oauth2-proxy
-          # The platform's mirrored oauth2-proxy (archistrate-platform images/agentgateway/images.yaml).
+          # The platform's mirrored oauth2-proxy (karchistrate-platform images/agentgateway/images.yaml).
           image: ghcr.io/karchistrate/images/oauth2-proxy:v7.6.0
           env:
             - {name: OAUTH2_PROXY_PROVIDER, value: oidc}
             # Resolved in-cluster via the CoreDNS rewrite to the gateway.
-            - {name: OAUTH2_PROXY_OIDC_ISSUER_URL, value: "https://iam.kind.archistrate.dev/realms/platform"}
-            - {name: OAUTH2_PROXY_REDIRECT_URL, value: "https://kafka-lab.kind.archistrate.dev/oauth2/callback"}
+            - {name: OAUTH2_PROXY_OIDC_ISSUER_URL, value: "https://iam.kind.karchistrate.dev/realms/platform"}
+            - {name: OAUTH2_PROXY_REDIRECT_URL, value: "https://kafka-lab.kind.karchistrate.dev/oauth2/callback"}
             - {name: OAUTH2_PROXY_UPSTREAMS, value: "http://kafka-console:8080/"}
             # Time to the response headers (default 30s): restarting the Spark stream takes longer.
             - {name: OAUTH2_PROXY_UPSTREAM_TIMEOUT, value: 150s}
@@ -71,7 +71,7 @@ spec:
             - name: OAUTH2_PROXY_COOKIE_SECRET
               valueFrom: {secretKeyRef: {name: kafka-console-oauth2-proxy, key: cookie-secret}}
             # Also trust the per-machine local kind CA (trust-manager Bundle kind-gateway-ca).
-            - {name: SSL_CERT_DIR, value: "/etc/ssl/certs:/etc/archistrate/gateway-ca"}
+            - {name: SSL_CERT_DIR, value: "/etc/ssl/certs:/etc/karchistrate/gateway-ca"}
           ports:
             - {name: http, containerPort: 4180}
           readinessProbe:
@@ -88,6 +88,6 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: ["ALL"]}
           volumeMounts:
-            - {name: gateway-ca, mountPath: /etc/archistrate/gateway-ca, readOnly: true}
+            - {name: gateway-ca, mountPath: /etc/karchistrate/gateway-ca, readOnly: true}
       volumes:
         - {name: gateway-ca, configMap: {name: kind-gateway-ca, optional: true}}

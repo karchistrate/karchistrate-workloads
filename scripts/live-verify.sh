@@ -13,7 +13,7 @@
 #                                       It prints how to enable the timer
 # Env: KUBECONFIG and KIND_REMOTE_SSH as for weekly-run.sh, whose settings the units use
 #   LIVE_DRY_RUN      1: poll prints the status instead of posting it
-#   LIVE_DIR          its clones of both repos (~/.local/state/archistrate/live-verify)
+#   LIVE_DIR          its clones of both repos (~/.local/state/karchistrate/live-verify)
 # Exit code: as weekly-run.sh. `run`: 1 also if something changed that it could not test.
 #
 # To ask for a test, write this comment on a pull request, with its newest commit in full:
@@ -35,11 +35,11 @@ source "$ROOT/examples/_lib/oidc.sh"
 source "$ROOT/examples/_lib/lock.sh"
 # shellcheck source=run-lib.sh
 source "$ROOT/scripts/run-lib.sh"
-: "${LIVE_DRY_RUN:=0}" "${LIVE_DIR:=$HOME/.local/state/archistrate/live-verify}"
-UNIT=archistrate-live-verify
+: "${LIVE_DRY_RUN:=0}" "${LIVE_DIR:=$HOME/.local/state/karchistrate/live-verify}"
+UNIT=karchistrate-live-verify
 CONTEXT=live-verify
 : "${LOCK_SECONDS:=900}" # a laptop that dozes off for some minutes keeps the cluster
-declare -A CLONE=([workloads]="$LIVE_DIR/archistrate-workloads" [platform]="$LIVE_DIR/archistrate-platform")
+declare -A CLONE=([workloads]="$LIVE_DIR/karchistrate-workloads" [platform]="$LIVE_DIR/karchistrate-platform")
 STOP="" CHILD="" KEEPER="" HAS_LOCK=0
 PINNED=0 # 1: main has to be put back (pin.sh)
 PIN_DIR="$(mktemp -d)"
@@ -189,9 +189,9 @@ verify() {
   fi
 
   [[ "$(jq .quick <<<"$plan")" == false ]] || options+=(--quick)
-  out="${XDG_STATE_HOME:-$HOME/.local/state}/archistrate/verify-all/live-verify-$(date -u +%Y-%m-%dT%H%M%SZ)"
+  out="${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/verify-all/live-verify-$(date -u +%Y-%m-%dT%H%M%SZ)"
   if [[ -z "$STOP" ]]; then
-    env -u EX_REVISION ARCHISTRATE_PLATFORM_DIR="$platform" "$workloads/scripts/verify-all.sh" --output "$out" --only "$suites" "${options[@]}" 9>&- & CHILD=$!
+    env -u EX_REVISION KARCHISTRATE_PLATFORM_DIR="$platform" "$workloads/scripts/verify-all.sh" --output "$out" --only "$suites" "${options[@]}" 9>&- & CHILD=$!
     # A signal ends `wait` early: wait again, because verify-all.sh tears its example down.
     while :; do
       rc=0; wait "$CHILD" || rc=$?
@@ -311,10 +311,10 @@ poll() {
 install_units() {
   local units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   ex_require systemctl git
-  [[ -f "$HOME/.config/archistrate/weekly-run.env" ]] || die2 "run scripts/weekly-run.sh install first: the units use its settings."
+  [[ -f "$HOME/.config/karchistrate/weekly-run.env" ]] || die2 "run scripts/weekly-run.sh install first: the units use its settings."
   mkdir -p "$LIVE_DIR" "$units"
   clone "$ROOT" "${CLONE[workloads]}"
-  clone "$ARCHISTRATE_PLATFORM_DIR" "${CLONE[platform]}"
+  clone "$KARCHISTRATE_PLATFORM_DIR" "${CLONE[platform]}"
   cp "$ROOT/scripts/live-verify/$UNIT".{service,timer} "$units/"
   systemctl --user daemon-reload
   ex_log "Installed. The timer is not enabled by this script:"
@@ -332,7 +332,7 @@ case "$COMMAND" in
   suites)
     [[ "${1:-}" == platform || "${1:-}" == workloads ]] || usage
     (( $# <= 2 )) || usage
-    dir="$ROOT"; [[ "$1" == workloads ]] || dir="$ARCHISTRATE_PLATFORM_DIR"
+    dir="$ROOT"; [[ "$1" == workloads ]] || dir="$KARCHISTRATE_PLATFORM_DIR"
     commit="$(git -C "$dir" rev-parse --verify --quiet "${2:-HEAD}^{commit}")" || die2 "no commit ${2:-HEAD} in $dir."
     show_plan "$(plan "$1" "$dir" "$commit")" ;;
   install) (( $# == 0 )) || usage; install_units ;;
@@ -348,7 +348,7 @@ case "$COMMAND" in
     [[ -x "${CLONE[workloads]}/scripts/live-verify.sh" ]] || die2 "main has no scripts/live-verify.sh."
     rm -rf "${PIN_DIR:?}"
     # What decides, pins and restores is always the version on main, never the one under test.
-    ARCHISTRATE_PLATFORM_DIR="${CLONE[platform]}" exec "${CLONE[workloads]}/scripts/live-verify.sh" "_$COMMAND" "$@" ;;
+    KARCHISTRATE_PLATFORM_DIR="${CLONE[platform]}" exec "${CLONE[workloads]}/scripts/live-verify.sh" "_$COMMAND" "$@" ;;
   _poll) poll ;;
   _run)
     [[ -n "$(git -C "${CLONE[$1]}" branch --remotes --contains "$2" 2>/dev/null)" ]] || die2 "no branch of the repo has $2."

@@ -11,7 +11,7 @@ metadata:
   name: ex-05-edge-exposure-cli
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 05-edge-exposure
+    examples.platform.karchistrate.dev/name: 05-edge-exposure
 spec:
   keycloakCRName: keycloak
   realm: platform

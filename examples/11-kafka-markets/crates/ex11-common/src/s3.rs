@@ -3,7 +3,7 @@
 //! Credentials come from the AWS SDK's default chain, i.e. STS web identity on
 //! kind: the platform's admission policy injects `AWS_WEB_IDENTITY_TOKEN_FILE`,
 //! `AWS_ROLE_ARN`, `AWS_ENDPOINT_URL_STS`, `AWS_REGION` and `AWS_CA_BUNDLE` for
-//! opted-in ServiceAccounts (archistrate-platform `platforms/rustfs`), the kind
+//! opted-in ServiceAccounts (karchistrate-platform `platforms/rustfs`), the kind
 //! analog of IRSA. The SDK reads all of them except `AWS_CA_BUNDLE`, so this
 //! builds the HTTPS client with that file trusted next to the system roots.
 //!

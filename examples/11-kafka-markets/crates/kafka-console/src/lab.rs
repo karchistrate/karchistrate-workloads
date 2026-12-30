@@ -911,7 +911,7 @@ async fn platform(s: &AppState) -> Value {
         "kafka": cr.as_ref().and_then(|c| c.pointer("/metadata/name")).cloned(),
         "cruise_control": {
             "enabled": cr.as_ref().map(|c| c.pointer("/spec/cruiseControl").is_some()),
-            "switch": "archistrate-platform: scripts/kafka/cruise-control.sh on|off (platform P9, Step K.6b); it rolls the shared brokers",
+            "switch": "karchistrate-platform: scripts/kafka/cruise-control.sh on|off (platform P9, Step K.6b); it rolls the shared brokers",
         },
         "kafka_exporter": {
             "configured": cr.as_ref().map(|c| c.pointer("/spec/kafkaExporter").is_some()),

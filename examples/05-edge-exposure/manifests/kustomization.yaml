@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-05-edge-exposure
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 05-edge-exposure
+      examples.platform.karchistrate.dev/name: 05-edge-exposure
     includeTemplates: true
 resources:
   - edge-mcp.yaml
@@ -15,4 +15,4 @@ resources:
   - agent.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp
-    digest: sha256:26b10fc113d82042388d3af5667e0fda0dbe96e645ed84bd57651e69a3a22e18
+    digest: sha256:4b106dfb969cd7769738276c97d30a4e205ab0825653feb3919327cf229f86ef

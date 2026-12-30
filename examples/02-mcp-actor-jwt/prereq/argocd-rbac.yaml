@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-02-mcp-actor-jwt
   labels:
-    examples.platform.archistrate.dev/name: 02-mcp-actor-jwt
+    examples.platform.karchistrate.dev/name: 02-mcp-actor-jwt
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts", "services"]
@@ -39,7 +39,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-02-mcp-actor-jwt
   labels:
-    examples.platform.archistrate.dev/name: 02-mcp-actor-jwt
+    examples.platform.karchistrate.dev/name: 02-mcp-actor-jwt
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

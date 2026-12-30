@@ -1,4 +1,4 @@
-# Which suites test a changed path of archistrate-platform. The first line that matches decides.
+# Which suites test a changed path of karchistrate-platform. The first line that matches decides.
 #
 #   <path>  <how>  <suites>
 #

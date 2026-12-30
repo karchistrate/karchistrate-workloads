@@ -24,8 +24,8 @@ flowchart LR
   H -- "Keycloak sign-in" --> S[Argo Workflows UI] -- "approve / reject" --> W
 ```
 
-**Proves** (platform [ADR 0011](https://github.com/archistrate/archistrate-platform/blob/main/docs/adr/0011-approval-gates-for-application-workflows.md)
-and [AUTH.md §3.2](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)): every limit
+**Proves** (platform [ADR 0011](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/adr/0011-approval-gates-for-application-workflows.md)
+and [AUTH.md §3.2](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)): every limit
 holds without trusting the model, its prompt, or the tool server's code.
 
 ## Who may do what

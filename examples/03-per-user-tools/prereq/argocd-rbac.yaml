@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-03-per-user-tools
   labels:
-    examples.platform.archistrate.dev/name: 03-per-user-tools
+    examples.platform.karchistrate.dev/name: 03-per-user-tools
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts", "services"]
@@ -39,7 +39,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-03-per-user-tools
   labels:
-    examples.platform.archistrate.dev/name: 03-per-user-tools
+    examples.platform.karchistrate.dev/name: 03-per-user-tools
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

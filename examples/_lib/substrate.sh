@@ -34,7 +34,7 @@ _EX_ATE_TOKEN=""
 ex_ate_login() {
   [[ -n "$_EX_ATE_TOKEN" ]] && return 0
   kubectl ate --version >/dev/null 2>&1 \
-    || ex_die "kubectl-ate is required (archistrate-platform scripts/prereqs/install-kubectl-ate.sh)."
+    || ex_die "kubectl-ate is required (karchistrate-platform scripts/prereqs/install-kubectl-ate.sh)."
   _EX_ATE_TOKEN="$(kubectl -n ate-system create token substrate-admin --audience api.ate-system.svc --duration 20m)" \
     || ex_die "cannot mint a substrate-admin token (ate-system/substrate-admin)."
 }

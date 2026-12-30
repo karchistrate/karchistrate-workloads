@@ -152,7 +152,7 @@ spec:
             - {name: WAKER_KAFKA_BOOTSTRAP, value: "$EX_KAFKA_BOOTSTRAP"}
             - {name: WAKER_KAFKA_CA, value: /etc/waker/kafka-ca/ca.crt}
             - {name: WAKER_TOKEN_ENDPOINT, value: "$EX_KAFKA_TOKEN_ENDPOINT"}
-            - {name: WAKER_EXTRA_CA, value: /etc/archistrate/gateway-ca/ca.crt}
+            - {name: WAKER_EXTRA_CA, value: /etc/karchistrate/gateway-ca/ca.crt}
             - {name: WAKER_CLIENT_ID, valueFrom: {secretKeyRef: {name: client-$identity, key: client-id}}}
             - {name: WAKER_CLIENT_SECRET, valueFrom: {secretKeyRef: {name: client-$identity, key: client-secret}}}
           resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 500m, memory: 128Mi}}
@@ -160,7 +160,7 @@ spec:
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
             - {name: kafka-ca, mountPath: /etc/waker/kafka-ca, readOnly: true}
-            - {name: gateway-ca, mountPath: /etc/archistrate/gateway-ca, readOnly: true}
+            - {name: gateway-ca, mountPath: /etc/karchistrate/gateway-ca, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
         - {name: kafka-ca, secret: {secretName: kafka-cluster-ca}}

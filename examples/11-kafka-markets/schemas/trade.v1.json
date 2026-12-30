@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/trade.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/trade.v1.json",
   "title": "ex11 trade v1",
   "description": "One simulated trade (topic ex11.markets.trades.v1, key security_id). Prices have at most 4 decimals; read them as DECIMAL(18,4). Consumers ignore unknown fields.",
   "type": "object",

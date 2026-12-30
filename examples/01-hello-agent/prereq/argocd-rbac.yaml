@@ -10,7 +10,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-01-hello-agent
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts"]
@@ -28,7 +28,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-01-hello-agent
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

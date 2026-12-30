@@ -4,8 +4,8 @@ An agent reads a small notebook through an MCP server written in Rust. It calls 
 mints a short-lived JWT for the running actor, and agentgateway decides what that actor may do. There is no secret, no
 shared service account, and no authorization code in the server.
 
-**Proves** (platform [AUTH.md §4.5](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)
-and [IDENTITIES.md §7.4](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/IDENTITIES.md)):
+**Proves** (platform [AUTH.md §4.5](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)
+and [IDENTITIES.md §7.4](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md)):
 
 | Layer | Where | What it allows | `verify.sh` shows |
 |---|---|---|---|

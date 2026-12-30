@@ -10,7 +10,7 @@ edition = "2024"
 license = "Apache-2.0"
 rust-version = "1.89"
 publish = false
-repository = "https://github.com/archistrate/archistrate-workloads"
+repository = "https://github.com/karchistrate/karchistrate-workloads"
 
 [dependencies]
 anyhow = "1"

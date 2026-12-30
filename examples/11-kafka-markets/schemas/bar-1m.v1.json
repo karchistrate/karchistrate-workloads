@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/bar-1m.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/bar-1m.v1.json",
   "title": "ex11 one-minute bar v1",
   "description": "OHLCV + VWAP over a one-minute event-time window (topic ex11.markets.bars.1m.v1, key security_id; Spark output, K.5). OHLC are exact 4-decimal prices; VWAP is a double. Consumers ignore unknown fields.",
   "type": "object",

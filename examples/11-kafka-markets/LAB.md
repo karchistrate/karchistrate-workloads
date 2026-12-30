@@ -12,7 +12,7 @@ explain afterwards. The console is there if you want to watch.
 All commands run in `examples/11-kafka-markets`, with `kubectl` pointing at the kind cluster.
 
 **Once, before your first experiment:** the lab is deployed (`./deploy.sh`). To watch, open
-<https://kafka-lab.kind.archistrate.dev> and sign in as `ex-11-kafka-markets-admin`:
+<https://kafka-lab.kind.karchistrate.dev> and sign in as `ex-11-kafka-markets-admin`:
 
 ```bash
 kubectl -n ex-11-kafka-markets get secret console-users -o jsonpath='{.data.admin}' | base64 -d; echo

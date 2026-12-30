@@ -232,7 +232,7 @@ def bar_records(table_rows):
         header("ce_specversion", F.lit("1.0")),
         header("ce_id", F.concat_ws(":", F.lit(PRODUCER_ID), F.lit("bar"), "security_id", window_start)),
         header("ce_source", F.lit(f"/ex-11-kafka-markets/spark/{PRODUCER_ID}")),
-        header("ce_type", F.lit("dev.archistrate.ex11.markets.bar-1m.v1")),
+        header("ce_type", F.lit("dev.karchistrate.ex11.markets.bar-1m.v1")),
         header("ce_time", ts("window_end")),
         header("ce_dataschema", F.lit("examples/11-kafka-markets/schemas/bar-1m.v1.json")),
         header("content-type", F.lit("application/json")),

@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
-# The edge: https://ex-05-edge.kind.archistrate.dev on the platform's kgateway
-# (Gateway archistrate-gateway, listener `https` only). Two endpoints, exact paths:
+# The edge: https://ex-05-edge.kind.karchistrate.dev on the platform's kgateway
+# (Gateway platform-gateway, listener `https` only). Two endpoints, exact paths:
 #
 #   /mcp                                       -> edge-mcp (platform AUTH.md §3.7)
 #   POST /agents/ex-05-edge-exposure/edge-agent -> agentgateway -> kagent's controller
@@ -34,7 +34,7 @@ spec:
     validationMode: Strict
     providers:
       - name: keycloak
-        issuer: https://iam.kind.archistrate.dev/realms/platform
+        issuer: https://iam.kind.karchistrate.dev/realms/platform
         audiences: [ex-05-edge-exposure]
         # Envoy also accepts ?access_token= by default, and URLs end up in logs.
         tokenSource:
@@ -67,7 +67,7 @@ spec:
     validationMode: Strict
     providers:
       - name: keycloak
-        issuer: https://iam.kind.archistrate.dev/realms/platform
+        issuer: https://iam.kind.karchistrate.dev/realms/platform
         audiences: [ex-05-edge-exposure]
         tokenSource:
           header: {header: Authorization, prefix: "Bearer "}
@@ -133,11 +133,11 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: archistrate-gateway
+      name: platform-gateway
       namespace: kgateway-system
       sectionName: https
   hostnames:
-    - ex-05-edge.kind.archistrate.dev
+    - ex-05-edge.kind.karchistrate.dev
   rules:
     - matches:
         - path:
@@ -160,11 +160,11 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: archistrate-gateway
+      name: platform-gateway
       namespace: kgateway-system
       sectionName: https
   hostnames:
-    - ex-05-edge.kind.archistrate.dev
+    - ex-05-edge.kind.karchistrate.dev
   rules:
     # Only kagent's A2A endpoint of this one Agent. Not its agent card: that
     # advertises the controller's own address.

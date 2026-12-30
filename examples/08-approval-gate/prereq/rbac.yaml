@@ -9,7 +9,7 @@ metadata:
   name: approval-mcp
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 rules:
   # `create` alone would allow any workflow, even one that says it is approved already.
   # The platform's admission policy limits it to the fixed template with two parameters.
@@ -23,7 +23,7 @@ metadata:
   name: approval-mcp
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -40,7 +40,7 @@ metadata:
   name: gate-steps
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 rules:
   - apiGroups: ["argoproj.io"]
     resources: ["workflowtaskresults"]
@@ -52,7 +52,7 @@ metadata:
   name: gate-steps
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -72,7 +72,7 @@ metadata:
   name: gate-publish
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 rules:
   - apiGroups: ["argoproj.io"]
     resources: ["workflows"]
@@ -87,7 +87,7 @@ metadata:
   name: gate-publish
   namespace: ex-08-approval-gate-workflows
   labels:
-    examples.platform.archistrate.dev/name: 08-approval-gate
+    examples.platform.karchistrate.dev/name: 08-approval-gate
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

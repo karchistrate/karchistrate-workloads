@@ -8,13 +8,13 @@
 #                                                  It prints how to enable the timer
 #   scripts/weekly-run.sh run [verify-all option...]   one run, now
 #   scripts/weekly-run.sh report <result.json>     report a finished run (again)
-# Env (install writes the first two to ~/.config/archistrate/weekly-run.env, for the timer):
+# Env (install writes the first two to ~/.config/karchistrate/weekly-run.env, for the timer):
 #   KUBECONFIG        the cluster to test
 #   KIND_REMOTE_SSH   <user>@<host> of the Mac with the cluster, which is kept awake.
 #                     Unset: the cluster is on this machine
 #   WEEKLY_REF        what to test instead of main: a branch of this repo
 #   WEEKLY_DRY_RUN    1: print the issue, don't post it
-#   WEEKLY_DIR        its clones of both repos (~/.local/state/archistrate/weekly)
+#   WEEKLY_DIR        its clones of both repos (~/.local/state/karchistrate/weekly)
 # Exit code: 0 all passed; 1 a suite failed; 2 it can't run until somebody fixes something;
 #   75 not now (no network, the Mac is off, somebody uses the cluster): the unit tries again;
 #   130 stopped.
@@ -31,25 +31,25 @@ source "$ROOT/examples/_lib/oidc.sh"
 # shellcheck source=run-lib.sh
 source "$ROOT/scripts/run-lib.sh"
 
-UNIT=archistrate-weekly-run
+UNIT=karchistrate-weekly-run
 # shellcheck disable=SC2034  # for run-lib.sh
 TITLE="The weekly run failed"
-: "${WEEKLY_REF:=main}" "${WEEKLY_DRY_RUN:=0}" "${WEEKLY_DIR:=$HOME/.local/state/archistrate/weekly}"
+: "${WEEKLY_REF:=main}" "${WEEKLY_DRY_RUN:=0}" "${WEEKLY_DIR:=$HOME/.local/state/karchistrate/weekly}"
 # shellcheck disable=SC2034  # for run-lib.sh
 DRY_RUN="$WEEKLY_DRY_RUN"
-WORKLOADS="$WEEKLY_DIR/archistrate-workloads" PLATFORM="$WEEKLY_DIR/archistrate-platform"
+WORKLOADS="$WEEKLY_DIR/karchistrate-workloads" PLATFORM="$WEEKLY_DIR/karchistrate-platform"
 
 usage() { sed -n '/^# Usage:/,/^# Env/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 # --- install --------------------------------------------------------------
 install_units() {
-  local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/archistrate" kubeconfig
+  local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/karchistrate" kubeconfig
   ex_require systemctl realpath
   path="$(unit_path kubectl kubectl-ate jq yq git gh curl openssl docker ssh python3)"
   # ~/.kube/config is a link that use-cluster.sh moves to another cluster.
   kubeconfig="$(realpath -e "${KUBECONFIG:-$HOME/.kube/config}")" || die2 "no kubeconfig."
   mkdir -p "$WEEKLY_DIR" "$units" "$config"
   clone "$ROOT" "$WORKLOADS"
-  clone "$ARCHISTRATE_PLATFORM_DIR" "$PLATFORM"
+  clone "$KARCHISTRATE_PLATFORM_DIR" "$PLATFORM"
   update "$WORKLOADS" "$WEEKLY_REF"
   update "$PLATFORM" main
   [[ -x "$WORKLOADS/scripts/weekly-run.sh" ]] || die2 "$WEEKLY_REF has no scripts/weekly-run.sh."
@@ -77,7 +77,7 @@ run() { # [verify-all option...]
     "$ROOT/scripts/live-verify.sh" restore 9>&- || not_now "Argo CD could not be put back to main."
   fi
 
-  dir="${XDG_STATE_HOME:-$HOME/.local/state}/archistrate/verify-all/weekly-$(date -u +%Y-%m-%dT%H%M%SZ)"
+  dir="${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/verify-all/weekly-$(date -u +%Y-%m-%dT%H%M%SZ)"
   # 9 is the lock of `run`: a child that outlives us must not keep it.
   "$ROOT/scripts/verify-all.sh" --output "$dir" "$@" 9>&- & CHILD=$!
   # A signal ends `wait` early: wait again, because verify-all.sh tears its example down.
@@ -108,7 +108,7 @@ case "${1:-}" in
     update "$PLATFORM" main
     [[ -x "$WORKLOADS/scripts/weekly-run.sh" ]] || die2 "$WEEKLY_REF has no scripts/weekly-run.sh."
     # This file may just have changed, so the new one goes on.
-    ARCHISTRATE_PLATFORM_DIR="$PLATFORM" exec "$WORKLOADS/scripts/weekly-run.sh" _run "$@" ;;
+    KARCHISTRATE_PLATFORM_DIR="$PLATFORM" exec "$WORKLOADS/scripts/weekly-run.sh" _run "$@" ;;
   _run) shift; run "$@" ;;
   *) usage ;;
 esac

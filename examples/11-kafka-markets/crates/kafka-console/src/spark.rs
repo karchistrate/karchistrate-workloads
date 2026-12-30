@@ -33,7 +33,7 @@ pub const COMPONENT: &str = "spark-bars";
 pub const GENERATION_ANNOTATION: &str = "ex11.lab/generation";
 pub const STARTED_BY_ANNOTATION: &str = "ex11.lab/started-by";
 const SPEC_ANNOTATION: &str = "ex11.lab/spec";
-const EXAMPLE_LABEL: &str = "examples.platform.archistrate.dev/name";
+const EXAMPLE_LABEL: &str = "examples.platform.karchistrate.dev/name";
 const EXAMPLE: &str = "11-kafka-markets";
 const JOBS_DIR: &str = "/opt/ex11/jobs";
 
@@ -919,7 +919,7 @@ pub(crate) mod tests {
         Spark {
             namespace: "ex-11-kafka-markets".into(),
             app: "ex11-bars-stream".into(),
-            image: "ghcr.io/archistrate/images/spark:4.0.4-1".into(),
+            image: "ghcr.io/karchistrate/images/spark:4.0.4-1".into(),
             jobs_configmap: "ex11-spark-jobs".into(),
             checkpoints: "s3a://ex-11-kafka-markets/checkpoints".into(),
             lake: "s3a://ex-11-kafka-markets".into(),

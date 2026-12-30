@@ -24,7 +24,7 @@
 #       consent forms, for example:
 #       ex_oidc_device_token <client> ex_oidc_device_approve <user> <password>
 #
-#   EX_OIDC_ISSUER   https://iam.kind.archistrate.dev/realms/platform
+#   EX_OIDC_ISSUER   https://iam.kind.karchistrate.dev/realms/platform
 #   EX_OIDC_CURL     extra curl options, e.g. "--cacert ~/kind-ca.pem" (TLS is
 #                    verified with the system store by default; `use-cluster.sh
 #                    trust-ca` adds the per-machine kind CA to it)
@@ -33,7 +33,7 @@
 # shellcheck source=config.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
-: "${EX_OIDC_ISSUER:=https://iam.kind.archistrate.dev/realms/platform}"
+: "${EX_OIDC_ISSUER:=https://iam.kind.karchistrate.dev/realms/platform}"
 : "${EX_OIDC_CURL:=}"
 
 _ex_oidc_curl() {

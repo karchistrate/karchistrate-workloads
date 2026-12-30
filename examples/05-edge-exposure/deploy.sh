@@ -9,9 +9,9 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 kubectl -n kagent-system get httproutes.gateway.networking.k8s.io "edge-agent-$EX_APP" >/dev/null 2>&1 \
-  || ex_die "the platform's route to $AGENT_REF is missing (archistrate-platform kagent/manifests/edge-agents.yaml)."
+  || ex_die "the platform's route to $AGENT_REF is missing (karchistrate-platform kagent/manifests/edge-agents.yaml)."
 ex_repo_credential
 ex_prereq_apply
 ex_app_apply

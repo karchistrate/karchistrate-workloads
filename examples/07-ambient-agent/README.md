@@ -7,8 +7,8 @@ what fails for good ends up in a dead-letter topic with the reason.
 
 Once a week, a schedule wakes the same agent in the same way (platform Step E.7b).
 
-**Proves** (platform [AUTH.md §3.4](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)
-and [IDENTITIES.md §7.6](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/IDENTITIES.md)):
+**Proves** (platform [AUTH.md §3.4](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)
+and [IDENTITIES.md §7.6](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md)):
 a machine can start **one** kagent Agent without the role that opens all of them.
 
 ```mermaid

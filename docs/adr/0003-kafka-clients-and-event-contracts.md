@@ -8,7 +8,7 @@
 ## Context
 `11-kafka-markets` is the first workload that produces and consumes Kafka directly. Phase 4 will add many more, so
 the conventions it picks will be copied. The platform fixes the cluster side
-([AUTH.md §4.1, §4.7, §4.9](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)):
+([AUTH.md §4.1, §4.7, §4.9](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)):
 * **Identity.** The principal is the token's `azp` (the Keycloak client id), and a `KafkaUser` of that name holds
   ACL-only authorization.
 * **Listeners.**
@@ -60,7 +60,7 @@ Facts that shape the client side (checked in K.0):
    * `ce_specversion`;
    * `ce_id` (a deterministic event id, also the dedup key);
    * `ce_source`;
-   * `ce_type` (`dev.archistrate.<scope>.<domain>.<entity>.v<major>`);
+   * `ce_type` (`dev.karchistrate.<scope>.<domain>.<entity>.v<major>`);
    * `ce_time` (= `event_time`);
    * `ce_dataschema`;
    * `content-type`.

@@ -15,7 +15,7 @@ use chrono::{DateTime, SecondsFormat, TimeDelta, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const ALERT_TYPE: &str = "dev.archistrate.ex07.alert.v1";
+pub const ALERT_TYPE: &str = "dev.karchistrate.ex07.alert.v1";
 
 /// `ce_source` of a tick: this, then `<EventSource>/<event>`.
 pub const SCHEDULE_SOURCE: &str = "/ex-07-ambient-agent/schedule/";

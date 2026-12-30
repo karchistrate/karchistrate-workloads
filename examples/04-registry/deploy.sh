@@ -10,7 +10,7 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 registry_route_granted \
   || ex_die "Agent Registry's actor route doesn't admit atespace $EX_NAMESPACE. The platform lists it in policy agentregistry/agentregistry-mcp-actors (agentregistry README §7)."
 ex_repo_credential

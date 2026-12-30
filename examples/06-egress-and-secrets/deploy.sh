@@ -9,7 +9,7 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 [[ "$(kubectl auth can-i get "secrets/$SITE_SECRET" -n "$EX_NAMESPACE" \
   --as system:serviceaccount:ate-system:k8s-credential-provider 2>/dev/null)" == yes ]] \
   || ex_die "Substrate's credential provider may not read Secret $EX_NAMESPACE/$SITE_SECRET. The platform grants it (kagent README §3: Role k8s-credential-provider-secret-reader)."

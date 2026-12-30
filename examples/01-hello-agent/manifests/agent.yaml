@@ -14,7 +14,7 @@ kind: Agent
 metadata:
   name: hello-agent
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
@@ -23,12 +23,12 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 01-hello-agent: a minimal declarative agent
+        karchistrate-workloads example 01-hello-agent: a minimal declarative agent
         that greets the caller. It has no tools.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are hello-agent, the first example agent of the Archistrate platform.
+        You are hello-agent, the first example agent of the Karchistrate platform.
         Answer in one short sentence. When asked to greet, reply with a greeting
         that contains the word "hello". You have no tools and no other abilities.

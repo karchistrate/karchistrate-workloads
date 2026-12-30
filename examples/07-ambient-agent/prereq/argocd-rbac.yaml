@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-07-ambient-agent
   labels:
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts", "services"]
@@ -39,7 +39,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-07-ambient-agent
   labels:
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

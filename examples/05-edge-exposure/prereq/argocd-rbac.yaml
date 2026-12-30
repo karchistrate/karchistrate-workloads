@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-05-edge-exposure
   labels:
-    examples.platform.archistrate.dev/name: 05-edge-exposure
+    examples.platform.karchistrate.dev/name: 05-edge-exposure
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts", "services"]
@@ -39,7 +39,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-05-edge-exposure
   labels:
-    examples.platform.archistrate.dev/name: 05-edge-exposure
+    examples.platform.karchistrate.dev/name: 05-edge-exposure
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

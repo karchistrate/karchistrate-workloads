@@ -8,7 +8,7 @@
 # inputs-<hash> and pinned by digest (docs/adr/0002-workload-images.md).
 #
 # Keep the base at the version of the platform's Strimzi operator and Kafka cluster
-# (archistrate-platform infrastructure/images/strimzi-kafka/images.yaml): the
+# (karchistrate-platform infrastructure/images/strimzi-kafka/images.yaml): the
 # operator starts the scripts that are in this image.
 # Upgrading the connector: change the version and the checksum (GitHub shows it on
 # the release), then review connect/java-libraries.tsv; the build stops if the jar

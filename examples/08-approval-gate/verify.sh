@@ -69,7 +69,7 @@ agent_asks() {
 # The session's actor, not a shared account, is who asked.
 asked_by_its_session() {
   local by id
-  by="$(workflow "$AGENT_REQUEST" | jq -r '.metadata.annotations["examples.platform.archistrate.dev/requested-by"]')"
+  by="$(workflow "$AGENT_REQUEST" | jq -r '.metadata.annotations["examples.platform.karchistrate.dev/requested-by"]')"
   note "requested by $by"
   while read -r id _; do
     [[ -z "$id" || "$by" != "actor/$EX_NAMESPACE/session-${id,,}" ]] || return 0

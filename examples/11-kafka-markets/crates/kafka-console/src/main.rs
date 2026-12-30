@@ -122,7 +122,7 @@ async fn main() -> Result<()> {
             .unwrap_or_else(|| "ex-11-kafka-markets".into()),
         app: var("CONSOLE_SPARK_APP").unwrap_or_else(|| "ex11-bars-stream".into()),
         image: var("CONSOLE_SPARK_IMAGE")
-            .unwrap_or_else(|| "ghcr.io/archistrate/images/spark:4.0.4-1".into()),
+            .unwrap_or_else(|| "ghcr.io/karchistrate/images/spark:4.0.4-1".into()),
         jobs_configmap: var("CONSOLE_SPARK_JOBS").unwrap_or_else(|| "ex11-spark-jobs".into()),
         checkpoints: var("CONSOLE_SPARK_CHECKPOINTS")
             .unwrap_or_else(|| format!("s3a://{}/checkpoints", lake.bucket)),

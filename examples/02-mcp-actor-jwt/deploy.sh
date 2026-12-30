@@ -8,9 +8,9 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 kubectl -n "$EX_NAMESPACE" get configmap substrate-ca-bundle >/dev/null 2>&1 \
-  || ex_die "ConfigMap $EX_NAMESPACE/substrate-ca-bundle is missing. The platform labels the namespace platform.archistrate.dev/substrate-trust-bundle=true (kagent tier prereq/namespaces.yaml) so trust-manager copies it."
+  || ex_die "ConfigMap $EX_NAMESPACE/substrate-ca-bundle is missing. The platform labels the namespace platform.karchistrate.dev/substrate-trust-bundle=true (kagent tier prereq/namespaces.yaml) so trust-manager copies it."
 ex_repo_credential
 ex_prereq_apply
 ex_app_apply

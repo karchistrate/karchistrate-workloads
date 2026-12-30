@@ -10,7 +10,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -29,7 +29,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 6
   replicas: 3
@@ -48,7 +48,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 6
   replicas: 3
@@ -67,7 +67,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 3
   replicas: 3
@@ -86,7 +86,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -105,7 +105,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -124,7 +124,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -143,7 +143,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -162,7 +162,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -181,7 +181,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -204,7 +204,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -222,7 +222,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -240,7 +240,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3
@@ -259,7 +259,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   partitions: 1
   replicas: 3

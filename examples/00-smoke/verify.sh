@@ -22,7 +22,7 @@ app_synced() {
     -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
 }
 configmap_delivered() {
-  [[ "$(kubectl -n "$EX_NAMESPACE" get configmap smoke -o jsonpath='{.data.message}')" == "hello from archistrate-workloads" ]]
+  [[ "$(kubectl -n "$EX_NAMESPACE" get configmap smoke -o jsonpath='{.data.message}')" == "hello from karchistrate-workloads" ]]
 }
 # Argo CD 3 tracks resources by annotation: <app>:<group>/<kind>:<namespace>/<name>.
 configmap_tracked() {

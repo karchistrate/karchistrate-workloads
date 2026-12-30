@@ -131,7 +131,7 @@ async fn setup() -> Setup {
 fn event(offset: u64, id: &str, value: &str) -> Value {
     let data = json!({
         "topic": "ex07.alerts.v1", "partition": 0, "key": id, "body": STANDARD.encode(value),
-        "headers": {"ce_id": id, "ce_source": "/test", "ce_type": "dev.archistrate.ex07.alert.v1"},
+        "headers": {"ce_id": id, "ce_source": "/test", "ce_type": "dev.karchistrate.ex07.alert.v1"},
     });
     json!({"context": {"id": format!("argo:{offset}")}, "data": STANDARD.encode(data.to_string())})
 }

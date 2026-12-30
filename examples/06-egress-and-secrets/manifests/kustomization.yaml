@@ -5,7 +5,7 @@ kind: Kustomization
 namespace: ex-06-egress-and-secrets
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 06-egress-and-secrets
+      examples.platform.karchistrate.dev/name: 06-egress-and-secrets
     includeTemplates: true
 resources:
   - egress.yaml

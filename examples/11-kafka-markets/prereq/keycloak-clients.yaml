@@ -11,7 +11,7 @@ metadata:
   name: ex-11-kafka-markets-market-sim
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -29,7 +29,7 @@ metadata:
   name: ex-11-kafka-markets-console-bff
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -47,7 +47,7 @@ metadata:
   name: ex-11-kafka-markets-lake-sink
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -65,7 +65,7 @@ metadata:
   name: ex-11-kafka-markets-ch-sink
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -83,7 +83,7 @@ metadata:
   name: ex-11-kafka-markets-connect
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -101,7 +101,7 @@ metadata:
   name: ex-11-kafka-markets-lab-consumer
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -119,7 +119,7 @@ metadata:
   name: ex-11-kafka-markets-auditor
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -137,7 +137,7 @@ metadata:
   name: ex-11-kafka-markets-lab
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -159,22 +159,22 @@ metadata:
   name: ex-11-kafka-markets-console
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform
   client:
     displayName: "ex 11-kafka-markets: Kafka lab console (sign-in)"
     enabled: true
-    appUrl: "https://kafka-lab.kind.archistrate.dev"
+    appUrl: "https://kafka-lab.kind.karchistrate.dev"
     auth:
       method: client-secret
       secretRef: {name: ex-11-kafka-markets-console-oidc-client, key: client-secret}
     loginFlows: [STANDARD]
     redirectUris:
-      - "https://kafka-lab.kind.archistrate.dev/oauth2/callback"
+      - "https://kafka-lab.kind.karchistrate.dev/oauth2/callback"
     webOrigins:
-      - "https://kafka-lab.kind.archistrate.dev"
+      - "https://kafka-lab.kind.karchistrate.dev"
 ---
 # Spark jobs (K.5a): Kafka (OAuth-over-PLAIN) and Polaris. Its service account
 # (preferred_username service-account-ex-11-kafka-markets-spark) is the Polaris
@@ -186,7 +186,7 @@ metadata:
   name: ex-11-kafka-markets-spark
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   keycloakCRName: keycloak
   realm: platform

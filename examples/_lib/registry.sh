@@ -24,13 +24,13 @@
 #                         device flow (prompts on stderr). Tokens live 5 min,
 #                         so make all registry calls of a script together, and
 #                         the first one in the script's own shell, not in $(...).
-#   EX_REGISTRY_URL       https://agentregistry.kind.archistrate.dev
+#   EX_REGISTRY_URL       https://agentregistry.kind.karchistrate.dev
 # ---------------------------------------------------------------------------
 
 # shellcheck source=config.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
-: "${EX_REGISTRY_URL:=https://agentregistry.kind.archistrate.dev}"
+: "${EX_REGISTRY_URL:=https://agentregistry.kind.karchistrate.dev}"
 
 _EX_REGISTRY_BODY="${TMPDIR:-/tmp}/ex-registry-$$.body"
 

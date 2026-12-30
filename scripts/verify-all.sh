@@ -15,7 +15,7 @@
 #     --quick   leave out what only waits for a long time (EX_QUICK=1)
 #     --only, --skip   suites by name, as --list shows them
 #     --output  where result.json and the logs go
-#               (~/.local/state/archistrate/verify-all/<UTC time>)
+#               (~/.local/state/karchistrate/verify-all/<UTC time>)
 # Env:
 #   KUBECONFIG, and the settings in examples/_lib/config.sh
 #   EX_LOCK_HOLDER   set if your session already has the lock (scripts/cluster-lock.sh)
@@ -96,9 +96,9 @@ preflight() {
   ex_require kubectl jq yq git curl openssl od timeout
   (( ! need_docker )) || docker info >/dev/null 2>&1 || ex_die "suite kafka-smoke needs a running Docker."
   (( ! need_ate )) || kubectl ate --version >/dev/null 2>&1 \
-    || ex_die "the examples need kubectl-ate (archistrate-platform scripts/prereqs/install-kubectl-ate.sh)."
-  [[ -d "$ARCHISTRATE_PLATFORM_DIR/.git" || -f "$ARCHISTRATE_PLATFORM_DIR/.git" ]] \
-    || ex_die "no archistrate-platform clone at $ARCHISTRATE_PLATFORM_DIR (ARCHISTRATE_PLATFORM_DIR)."
+    || ex_die "the examples need kubectl-ate (karchistrate-platform scripts/prereqs/install-kubectl-ate.sh)."
+  [[ -d "$KARCHISTRATE_PLATFORM_DIR/.git" || -f "$KARCHISTRATE_PLATFORM_DIR/.git" ]] \
+    || ex_die "no karchistrate-platform clone at $KARCHISTRATE_PLATFORM_DIR (KARCHISTRATE_PLATFORM_DIR)."
   local head; head="$(git -C "$ROOT" rev-parse HEAD)"
   [[ -n "$(git -C "$ROOT" branch -r --contains "$head" 2>/dev/null)" ]] \
     || ex_die "commit ${head:0:7} is not pushed, so Argo CD can't deploy it."
@@ -114,7 +114,7 @@ export EX_REVISION
 export EX_TEST_PUBLISHER=1
 
 STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-: "${DIR:=${XDG_STATE_HOME:-$HOME/.local/state}/archistrate/verify-all/${STARTED//:/}}"
+: "${DIR:=${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/verify-all/${STARTED//:/}}"
 (umask 077; mkdir -p "$DIR") # the logs name users and hosts
 DIR="$(cd "$DIR" && pwd)"
 [[ ! -e "$DIR/result.json" ]] || die2 "$DIR already has a result.json."
@@ -326,7 +326,7 @@ deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" --i
 [[ -n "$deployed" ]] || deployed="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get applications -o json \
   | jq -r '[.items[].status.sync | .revision // empty, .revisions[]?] | unique | if length == 1 then .[0] else "\(length) commits" end')" \
   || die2 "cannot read the Applications."
-PLATFORM="$(repo "$ARCHISTRATE_PLATFORM_DIR" | jq -c --arg deployed "$deployed" '. + {deployed: $deployed}')"
+PLATFORM="$(repo "$KARCHISTRATE_PLATFORM_DIR" | jq -c --arg deployed "$deployed" '. + {deployed: $deployed}')"
 WORKLOADS="$(repo "$ROOT")"
 [[ "$(jq -r .commit <<<"$PLATFORM")" == "$deployed" ]] \
   || ex_warn "the platform clone is at $(jq -r '.commit[0:7]' <<<"$PLATFORM"), Argo CD deploys ${deployed:0:7}."

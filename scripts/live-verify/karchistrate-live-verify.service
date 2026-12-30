@@ -2,12 +2,12 @@
 # updates itself to main first.
 [Unit]
 Description=Test a requested branch against the kind cluster
-Documentation=https://github.com/archistrate/archistrate-workloads/blob/main/examples/README.md
+Documentation=https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/README.md
 
 [Service]
 Type=oneshot
-EnvironmentFile=%h/.config/archistrate/weekly-run.env
-ExecStart=%h/.local/state/archistrate/live-verify/archistrate-workloads/scripts/live-verify.sh poll
+EnvironmentFile=%h/.config/karchistrate/weekly-run.env
+ExecStart=%h/.local/state/karchistrate/live-verify/karchistrate-workloads/scripts/live-verify.sh poll
 # "Not now": the timer tries again.
 SuccessExitStatus=75
 # A stop reaches the script only, which tears the example down and puts Argo CD back to main.

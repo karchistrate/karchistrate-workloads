@@ -20,7 +20,7 @@
 #   EX_KAFKA_NAMESPACE        kafka
 #   EX_KAFKA_CLUSTER          kafka
 #   EX_KAFKA_BOOTSTRAP        kafka-kafka-bootstrap.kafka.svc:9096 (the `internal` listener)
-#   EX_KAFKA_TOKEN_ENDPOINT   https://iam.kind.archistrate.dev/realms/platform/protocol/openid-connect/token
+#   EX_KAFKA_TOKEN_ENDPOINT   https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token
 #                             (the public issuer; resolves in-cluster through the CoreDNS rewrite)
 #   EX_KAFKA_JOB_TIMEOUT      seconds a Job may run (600)
 # The listener admits the example namespace only once the platform lists it
@@ -33,7 +33,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 : "${EX_KAFKA_NAMESPACE:=kafka}"
 : "${EX_KAFKA_CLUSTER:=kafka}"
 : "${EX_KAFKA_BOOTSTRAP:=kafka-kafka-bootstrap.kafka.svc:9096}"
-: "${EX_KAFKA_TOKEN_ENDPOINT:=https://iam.kind.archistrate.dev/realms/platform/protocol/openid-connect/token}"
+: "${EX_KAFKA_TOKEN_ENDPOINT:=https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token}"
 : "${EX_KAFKA_JOB_TIMEOUT:=600}"
 
 ex_kafka_wait_ready() {
@@ -106,7 +106,7 @@ spec:
             - {name: EX11_KAFKA_BOOTSTRAP, value: "$EX_KAFKA_BOOTSTRAP"}
             - {name: EX11_KAFKA_CA, value: /etc/ex11/kafka-ca/ca.crt}
             - {name: EX11_OIDC_TOKEN_ENDPOINT, value: "$EX_KAFKA_TOKEN_ENDPOINT"}
-            - {name: EX11_HTTPS_EXTRA_CA, value: /etc/archistrate/gateway-ca/ca.crt}
+            - {name: EX11_HTTPS_EXTRA_CA, value: /etc/karchistrate/gateway-ca/ca.crt}
             - {name: EX11_KAFKA_READER_GROUP, value: "$reader_group"}
             - {name: EX11_KAFKA_UNSECURED_JWT, value: "$unsecured"}
             - {name: EX11_OIDC_CLIENT_ID, valueFrom: {secretKeyRef: {name: "${identity/#-/ex11-none}", key: client-id, optional: true}}}
@@ -122,7 +122,7 @@ spec:
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
             - {name: kafka-ca, mountPath: /etc/ex11/kafka-ca, readOnly: true}
-            - {name: gateway-ca, mountPath: /etc/archistrate/gateway-ca, readOnly: true}
+            - {name: gateway-ca, mountPath: /etc/karchistrate/gateway-ca, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
         - {name: kafka-ca, secret: {secretName: ex11-lab-kafka-ca}}

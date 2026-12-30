@@ -3,7 +3,7 @@
 **Proves:**
 * **Argo CD ownership.** A kagent 1.0 Agent, its Harness, WorkerPool and worker ServiceAccount are synced from this
   repo into the application namespace `ex-01-hello-agent` under the restricted `examples` AppProject, not into
-  `kagent` (platform [ADR 0008](https://github.com/archistrate/archistrate-platform/blob/main/docs/adr/0008-kagent-agents-in-application-namespaces.md)).
+  `kagent` (platform [ADR 0008](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/adr/0008-kagent-agents-in-application-namespaces.md)).
 * **Agent → Substrate actor lifecycle.** The Agent compiles to a Substrate actor template and a golden-snapshot tag in
   atespace `ex-01-hello-agent`; each conversation (kagent session) runs as an actor `session-<id>` there, on this
   example's own gVisor worker pod. The model is the platform's shared `kagent/shared-openai`: the OpenAI key stays in
@@ -12,7 +12,7 @@
   `teardown.sh`.
 
 **Layer:** user → kagent controller (Keycloak ID token from the `kagent` client, group `kagent-users`;
-[IDENTITIES.md](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/IDENTITIES.md) §3 and
+[IDENTITIES.md](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md) §3 and
 the kagent section). No MCP tools yet (E.2 adds the actor-JWT layers).
 
 ```mermaid
@@ -42,19 +42,19 @@ namespace (it does since platform Step E.1a).
 
 **The throwaway user.** `deploy.sh` creates the Keycloak user `ex-01-hello-agent` (group `kagent-users` only) with a
 random password, stored only in the Secret `ex-01-hello-agent/hello-agent-user` (labelled, not synced by Argo CD).
-`teardown.sh` deletes both. To talk to the agent yourself, sign in to `https://kagent.kind.archistrate.dev` as that
+`teardown.sh` deletes both. To talk to the agent yourself, sign in to `https://kagent.kind.karchistrate.dev` as that
 user, or with the platform script:
 
 ```bash
 AGENT_USER_PASSWORD="$(kubectl -n ex-01-hello-agent get secret hello-agent-user -o jsonpath='{.data.password}' | base64 -d)" \
-  ../archistrate-platform/scripts/kagent/invoke-agent-as.sh ex-01-hello-agent/hello-agent ex-01-hello-agent "Hi!"
+  ../karchistrate-platform/scripts/kagent/invoke-agent-as.sh ex-01-hello-agent/hello-agent ex-01-hello-agent "Hi!"
 ```
 
 **Your own users (manual option, for demos).** Create people and groups with the platform's
 `scripts/local/identities.sh` (any user in `kagent-users` can call any Agent in a watched namespace: kagent 1.0's
 authorizer is `NoopAuthorizer`). Later examples point MCP servers at their groups and roles (E.3). Sessions are
 creator-scoped, so **delete your own sessions before `teardown.sh`**, in the UI or with
-`../archistrate-platform/scripts/kagent/sessions-as.sh <you> delete ex-01-hello-agent/hello-agent`. A session left
+`../karchistrate-platform/scripts/kagent/sessions-as.sh <you> delete ex-01-hello-agent/hello-agent`. A session left
 behind pins the Agent's actor template and tag until kagent's idle TTL (3 days on kind) expires it, and the leftover
 check fails until then.
 
@@ -69,13 +69,13 @@ atespace stay: the platform owns them.
 ## Expected `verify.sh` output
 
 ```text
-==> Target: kind context 'kind-archistrate' (KUBECONFIG=/home/you/.kube/config_kind)
+==> Target: kind context 'kind-karchistrate' (KUBECONFIG=/home/you/.kube/config_kind)
 ==> Positive checks
   ok   Application ex-01-hello-agent is Synced/Healthy in project examples
   ok   ServiceAccount, WorkerPool, Harness and Agent are tracked by ex-01-hello-agent
   ok   Agent ex-01-hello-agent/hello-agent is Ready (golden snapshot taken)
   ok   a worker pod runs in ex-01-hello-agent
-==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.archistrate.dev/realms/platform)
+==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.karchistrate.dev/realms/platform)
 ==> Port-forwarding kagent-system/kagent-controller:8083 -> 127.0.0.1:26995
 ==> Sent to ex-01-hello-agent/hello-agent; waiting for the reply (up to 300s, often 1-3 min)...
 ==> Reply after 2s
@@ -84,7 +84,7 @@ atespace stay: the platform owns them.
   ok   ex-01-hello-agent (kagent-users) gets a reply from ex-01-hello-agent/hello-agent
   ok   Substrate actor template hello-agent-* exists in atespace ex-01-hello-agent
   ok   Substrate golden tag of hello-agent exists in atespace ex-01-hello-agent
-==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.archistrate.dev/realms/platform)
+==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.karchistrate.dev/realms/platform)
 ==> Port-forwarding kagent-system/kagent-controller:8083 -> 127.0.0.1:34777
     session 01a291bd-238e-775f-9fab-c516307e987b -> actor session-01a291bd-238e-775f-9fab-c516307e987b
   ok   the user's session runs as a Substrate actor in atespace ex-01-hello-agent
@@ -108,6 +108,6 @@ atespace stay: the platform owns them.
   ok   Keycloak user ex-01-hello-agent deleted
   ok   Secret ex-01-hello-agent/hello-agent-user deleted
 ==> Waiting for kagent's GC to delete hello-agent's Substrate objects and the worker pod (up to 300s)
-==> Checking for leftovers (examples.platform.archistrate.dev/name=01-hello-agent)
+==> Checking for leftovers (examples.platform.karchistrate.dev/name=01-hello-agent)
   ok   zero leftovers
 ```

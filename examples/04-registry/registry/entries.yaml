@@ -10,10 +10,10 @@ kind: MCPServer
 metadata:
   name: ex-02-notes-mcp
   labels:
-    examples.platform.archistrate.dev/name: 04-registry
+    examples.platform.karchistrate.dev/name: 04-registry
   annotations:
     # `remote` and `source` are mutually exclusive, so the code is linked here.
-    archistrate.dev/source: https://github.com/archistrate/archistrate-workloads/tree/main/examples/02-mcp-actor-jwt
+    karchistrate.dev/source: https://github.com/karchistrate/karchistrate-workloads/tree/main/examples/02-mcp-actor-jwt
 spec:
   title: Notes
   description: >-
@@ -28,7 +28,7 @@ kind: Agent
 metadata:
   name: ex-02-notes-agent
   labels:
-    examples.platform.archistrate.dev/name: 04-registry
+    examples.platform.karchistrate.dev/name: 04-registry
 spec:
   title: notes-agent
   description: >-
@@ -36,7 +36,7 @@ spec:
     through MCP server ex-02-notes-mcp, with its own identity.
   source:
     repository:
-      url: https://github.com/archistrate/archistrate-workloads
+      url: https://github.com/karchistrate/karchistrate-workloads
       subfolder: examples/02-mcp-actor-jwt
   mcpServers:
     - kind: MCPServer
