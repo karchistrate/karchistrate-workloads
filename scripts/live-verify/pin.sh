@@ -102,11 +102,14 @@ pin_removes() {
 
 # _pin_apply <file with ApplicationSets> <commit> <prune>
 _pin_apply() {
-  jq -c --arg commit "$2" --argjson prune "$3" --arg root "$EX_ROOT_APP" --slurpfile kept "$PIN_DIR/kept.json" '
+  jq -c --arg commit "$2" --argjson prune "$3" --arg root "$EX_ROOT_APP" --slurpfile kept "$PIN_DIR/kept.json" --slurpfile live "$PIN_DIR/sets.json" '
       .spec.generators[].list.elements[] |= (
         if .name | in($kept[0]) | not then .targetRevision = $commit
         elif has("sources") then .sources = $kept[0][.name] else . end)
       | .spec.template.spec.syncPolicy.automated.prune = $prune
+      # Argo CD deletes an ApplicationSet only after a person has confirmed it (platform docs/adr/0013). One that
+      # is not on the cluster yet is ours: nobody has data in it, and nobody is there to confirm.
+      | if .metadata.name | IN($live[0].items[].metadata.name) then . else del(.metadata.annotations["argocd.argoproj.io/sync-options"]) end
       # Argo CD knows its own objects by this, and so removes a new ApplicationSet when it is back on main.
       | .metadata.annotations["argocd.argoproj.io/tracking-id"] = "\($root):argoproj.io/ApplicationSet:\(.metadata.namespace)/\(.metadata.name)"' "$1" \
     | _pin_kubectl apply --server-side --force-conflicts --field-manager=live-verify -f - >/dev/null

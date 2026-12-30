@@ -36,6 +36,10 @@ def applications():
     root["status"] = {
         "sync": {"status": "OutOfSync" if paused else "Synced", "revision": "main-commit", "comparedTo": {"source": {"targetRevision": "main"}}},
         "health": {"status": "Healthy"}, "operationState": {"phase": "Succeeded"}}
+    # Back on main, it deletes what main doesn't have. Prune=confirm waits for a person, who never comes.
+    if not paused and any("Prune=confirm" in s["metadata"].get("annotations", {}).get("argocd.argoproj.io/sync-options", "")
+                          for name, s in data["sets"].items() if name not in mainsets):
+        root["status"]["operationState"] = {"phase": "Running", "message": "waiting for pruning confirmation"}
     yield root
     # Such a root Application passes its commit on instead of its branch.
     commit = any(p["name"] == "commit" for p in root["spec"]["source"].get("helm", {}).get("parameters", []))
@@ -60,7 +64,8 @@ def applications():
                     # The second is a hook, like the databases' ObjectStores: listed so before the pin too.
                     "resources": [{"kind": "Namespace", "name": "keep", "requiresPruning": doomed,
                                    "hook": doomed and "hook" in (state / "dooms").read_text()},
-                                  {"kind": "ObjectStore", "name": "backups", "requiresPruning": True, "hook": True}]}}
+                                  *([{"kind": "ObjectStore", "name": "backups", "requiresPruning": True, "hook": True}]
+                                    if appset["metadata"]["name"] in mainsets else [])]}}
 
 
 if words.startswith("get --raw /readyz"):

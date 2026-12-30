@@ -226,6 +226,11 @@ request; jq '.root.spec.source.helm = {parameters: [{name: "commit", value: "$AR
 expect "and back on main means on its commit, if that is what the root passes on" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
 
 # --- and always back to main ----------------------------------------------
+confirmed() { jq '.metadata.annotations["argocd.argoproj.io/sync-options"] = "Prune=confirm"' "$1" >"$TMP/set" && mv "$TMP/set" "$1"; }
+new_tier() { appset kafka 2 kind-kafka; confirmed "$SETS/kind-kafka.yaml"; confirmed "$SETS/kind-jaeger.yaml"; }
+branch new-tier new_tier; request
+expect "a new tier goes again without a person who confirms it" 0 "success live-verify 1 of 1 suites passed"; on_main
+[[ "$(jq -c '[.sets[].metadata | select(.annotations["argocd.argoproj.io/sync-options"]) | .name]' "$FAKE/argocd.json")" == '["kind-jaeger"]' ]] || fail "only of a new tier"
 branch bad change 3
 request; touch "$FAKE/dooms"
 expect "what would delete data stops before it does" 0 "error live-verify Not run: the branch deletes a volume, namespace, CRD, database or topic."; on_main
