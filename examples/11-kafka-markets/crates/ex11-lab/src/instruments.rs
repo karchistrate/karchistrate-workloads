@@ -181,8 +181,8 @@ impl Audit {
         }
         // A sum over the distinct records doesn't depend on their order.
         let d = Sha256::digest(serde_json::to_vec(&v).unwrap_or_default());
-        for (h, b) in self.hash.iter_mut().zip(d.chunks_exact(8)) {
-            *h = h.wrapping_add(u64::from_be_bytes(b.try_into().expect("8 bytes")));
+        for (h, b) in self.hash.iter_mut().zip(d.as_chunks::<8>().0) {
+            *h = h.wrapping_add(u64::from_be_bytes(*b));
         }
     }
 
