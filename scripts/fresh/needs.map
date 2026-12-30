@@ -1,7 +1,7 @@
 # What each suite needs to be on a fresh cluster (scripts/fresh-run.sh): <suite> [<need>...]
-# A suite runs if everything it needs is there. A need is an optional tier of the platform, as its
-# `kind/scripts/quickstart.sh tiers` lists them, or `openai-key`: OPENAI_API_KEY is set, so that
-# agents get answers. The core tiers are always there. A tier's own needs don't have to be repeated.
+# A suite runs if everything it needs is there. A need is a product of the platform, as its
+# `kind/scripts/quickstart.sh products` lists them, or `openai-key`: OPENAI_API_KEY is set, so that
+# agents get answers. Keycloak and what it needs is always there. A product's own needs don't have to be repeated.
 # scripts/test.sh fails if a suite has no line.
 
 argocd

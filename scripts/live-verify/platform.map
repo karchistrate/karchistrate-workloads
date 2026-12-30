@@ -45,6 +45,7 @@ infrastructure/environments/kind/applicationsets/**    pin     all
 infrastructure/environments/templates/**               pin     all
 infrastructure/environments/application.yaml.gotmpl    pin     all
 infrastructure/environments/Chart.yaml                 pin     all
+infrastructure/environments/profiles.yaml              pin     argocd
 
 # --- what everything uses ---
 infrastructure/environments/kind/keycloak/manifests/realm-import.yaml  hand  all
@@ -128,6 +129,8 @@ scripts/kafka/**                                       clone   11-kafka-markets
 scripts/kagent/**                                      clone   agents
 scripts/agentregistry/**                               clone   04-registry
 scripts/bootstrap/sync-keycloak-realm.sh               clone   all
+# The settings, for the scripts that the suites run.
+scripts/lib/**                                         clone   all
 scripts/staging/**                                     none    -
 scripts/prereqs/**                                     none    -
 scripts/local/**                                       none    -

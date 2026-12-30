@@ -1178,7 +1178,7 @@ K.6b, P10 before K.7b.
 
 **P9: how the Cruise Control switch works.**
 * **Why a new mechanism.** Strimzi configures Cruise Control inside the `Kafka` CR (`spec.cruiseControl`), so it
-  can't be a separate tier or element. The platform's switches today are whole tiers (`quickstart.sh --without`) or
+  can't be a separate tier or element. The platform's switches today are whole products (`quickstart.sh up --without`) or
   Git edits (Spark Connect is commented out).
 * **The component.** A kustomize Component, `kafka/manifests/cluster/components/cruise-control/`, patches in
   `spec.cruiseControl` (resources, broker capacity) and nothing else.

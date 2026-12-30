@@ -13,8 +13,9 @@
 #                                               that had FRESH_KEEP=1
 #   scripts/fresh-run.sh report <result.json>   report a finished run (again)
 # Env:
-#   FRESH_WITHOUT     the platform's tiers to leave out, for quickstart.sh up --without
-#                     (kafka,opensearch). `install` writes it to ~/.config/karchistrate/fresh-run.env
+#   FRESH_PRODUCTS    the platform's products or profiles to build, with everything they need, for
+#                     quickstart.sh up (light). Empty: every product. keycloak: the smallest.
+#                     `install` writes it to ~/.config/karchistrate/fresh-run.env
 #   FRESH_REF         the branch of this repo whose suites run (main)
 #   FRESH_KEEP        1: don't delete the cluster at the end. The next run does
 #   FRESH_DRY_RUN     1: print the issue, don't post it. Always so for a branch
@@ -43,9 +44,10 @@ UNIT=karchistrate-fresh-run
 TITLE="The weekly run on a fresh cluster failed"
 CLUSTER=karchistrate # quickstart.sh has no other name
 : "${FRESH_PORTS:=80 443 5432 6443 9094 9095}" # kind/kind-config.yaml
-: "${FRESH_WITHOUT:=kafka,opensearch}" "${FRESH_REF:=main}" "${FRESH_KEEP:=0}" "${FRESH_DRY_RUN:=0}" "${FRESH_WAIT:=1800}"
+: "${FRESH_PRODUCTS=light}" "${FRESH_REF:=main}" "${FRESH_KEEP:=0}" "${FRESH_DRY_RUN:=0}" "${FRESH_WAIT:=1800}"
 : "${FRESH_DIR:=$HOME/.local/state/karchistrate/fresh}"
 DRY_RUN="$FRESH_DRY_RUN"
+BUILT="${FRESH_PRODUCTS:-every product}"
 WORKLOADS="$FRESH_DIR/karchistrate-workloads" PLATFORM_CLONE="$FRESH_DIR/karchistrate-platform"
 RUN="$FRESH_DIR/run"
 PLATFORM="$RUN/karchistrate-platform" # a copy of the clone, for this run
@@ -61,10 +63,10 @@ install_units() {
   clone "$KARCHISTRATE_PLATFORM_DIR" "$PLATFORM_CLONE"
   update "$WORKLOADS" "$FRESH_REF"
   [[ -x "$WORKLOADS/scripts/fresh-run.sh" ]] || die2 "$FRESH_REF has no scripts/fresh-run.sh."
-  printf '%s=%s\n' PATH "$path" FRESH_WITHOUT "$FRESH_WITHOUT" >"$config/fresh-run.env"
+  printf '%s=%s\n' PATH "$path" FRESH_PRODUCTS "$FRESH_PRODUCTS" >"$config/fresh-run.env"
   cp "$ROOT/scripts/fresh/$UNIT".{service,timer} "$units/"
   systemctl --user daemon-reload
-  ex_log "Installed, for a cluster without $FRESH_WITHOUT. The timer is not enabled by this script:"
+  ex_log "Installed, for a cluster with $BUILT. The timer is not enabled by this script:"
   printf '  systemctl --user enable --now %s.timer    # every week\n  systemctl --user start --no-block %s      # one run, now\n' "$UNIT" "$UNIT" >&2
 }
 
@@ -153,15 +155,12 @@ FAILURES=() PASSED=0
 fail() { FAILURES+=("$STAGE: $1"); printf '  FAIL %s\n' "$1" >&2; }
 pass() { PASSED=$((PASSED + 1)); ex_ok "$1"; }
 
-# tiers: the optional and core tiers that the bootstrap was asked for, one per line
-tiers() {
-  local file excluded=""
-  file="$RUN/home/.local/state/karchistrate/quickstart-values.yaml"
-  [[ ! -f "$file" ]] || excluded="$(yq '.applicationSets.exclude' "$file" | tr -d '{}')"
-  for file in "$PLATFORM"/infrastructure/environments/kind/app*sets/kind-*.yaml; do # applicationsets/ before the platform's ADR 0013
-    file="$(basename "$file")"
-    [[ ",$excluded," == *",$file,"* ]] || { file="${file#kind-}"; echo "${file%.yaml}"; }
-  done
+# products: what the bootstrap was asked for, with what it needs, one per line. The platform's chart says so.
+products() {
+  local overlay="$RUN/home/.local/state/karchistrate/quickstart-values.yaml" sets
+  [[ -f "$overlay" ]] || overlay=""
+  sets="$(isolated "$PLATFORM/scripts/staging/render-apps.sh" sets kind ${overlay:+"$overlay"})" || return 1
+  yq -N 'select(. != null) | .metadata.name' <<<"$sets" | sed 's/^kind-//' | sort
 }
 
 check_bootstrap() { # <exit code of quickstart.sh> <its log>
@@ -173,8 +172,9 @@ check_bootstrap() { # <exit code of quickstart.sh> <its log>
     while read -r line; do fail "no step of the bootstrap gave a warning: $line"; done <<<"$line"
   else pass "no step of the bootstrap gave a warning"; fi
   (( ! $1 )) || return 0
-  missing="$(comm -23 <(tiers | sort) <(isolated kubectl -n "$EX_ARGOCD_NAMESPACE" get applicationsets -o name | sed 's#.*/kind-##' | sort) | paste -sd' ')"
-  if [[ -n "$missing" ]]; then fail "every tier has its ApplicationSet: not $missing"; else pass "every tier has its ApplicationSet"; fi
+  PRODUCTS="$(products)" && [[ -n "$PRODUCTS" ]] || { fail "the platform says which products it deploys"; return 0; }
+  missing="$(comm -23 <(echo "$PRODUCTS") <(isolated kubectl -n "$EX_ARGOCD_NAMESPACE" get applicationsets -o name | sed 's#.*/kind-##' | sort) | paste -sd' ')"
+  if [[ -n "$missing" ]]; then fail "every product has its ApplicationSet: not $missing"; else pass "every product has its ApplicationSet"; fi
   if line="$( (isolated "$ROOT/scripts/fresh-run.sh" _sign-in) 2>&1)"; then pass "the seeded administrator signs in to Argo CD with Keycloak"
   else fail "the seeded administrator signs in to Argo CD with Keycloak: $(tail -1 <<<"$line")"; fi
 }
@@ -197,7 +197,7 @@ sign_in() {
 # suites: those whose needs are there (scripts/fresh/needs.map), comma-separated
 suites() {
   local have name needs need missing chosen="" skipped=""
-  have=" $(tiers | paste -sd' ') "
+  have=" $(paste -sd' ' <<<"$PRODUCTS") "
   [[ -z "${OPENAI_API_KEY:-}" ]] || have+="openai-key "
   while read -r name needs; do
     [[ -n "$name" && "$name" != "#"* ]] || continue
@@ -219,7 +219,7 @@ what_is_wrong() {
 }
 
 # --- run ------------------------------------------------------------------
-CHILD="" STOP="" STAGE="" STAGES='[]' UP=0 DIR="" STARTED="" HAS_RUN=0
+PRODUCTS="" CHILD="" STOP="" STAGE="" STAGES='[]' UP=0 DIR="" STARTED="" HAS_RUN=0
 # shellcheck disable=SC2329  # called by the trap
 stop() {
   STOP=1
@@ -275,13 +275,13 @@ write_result() {
   printf '%s\n' "${FAILURES[@]}" >"$DIR/failures"
   printf '%s\n' "$suites" | jq --arg result "$result" --arg started "$STARTED" --arg finished "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --argjson seconds "$SECONDS" --argjson stages "$STAGES" --argjson ok "$PASSED" --rawfile failures "$DIR/failures" \
-    --arg workloads "$(git -C "$ROOT" rev-parse HEAD)" --arg platform "$COMMIT" --arg without "$FRESH_WITHOUT" '
+    --arg workloads "$(git -C "$ROOT" rev-parse HEAD)" --arg platform "$COMMIT" --arg products "$FRESH_PRODUCTS" '
     ([$failures | split("\n")[] | select(. != "")]) as $failures
     | (. // {schema: 1, result: "passed", mode: "full", workloads: {commit: $workloads}, platform: {commit: $platform, deployed: $platform}, suites: []})
     | .suites = [{name: "fresh-cluster", result: $result, started: $started, seconds: ($stages | map(.seconds) | add),
         checks: {ok: $ok, failed: ($failures | length), skipped: 0}, stages: $stages, changes: {}, failures: $failures}] + .suites
     | .result = (if $result == "stopped" or .result == "stopped" then "stopped" elif $result == "failed" then "failed" else .result end)
-    | .started = $started | .finished = $finished | .seconds = $seconds | .without = $without' >"$DIR/result.json.new"
+    | .started = $started | .finished = $finished | .seconds = $seconds | .products = $products' >"$DIR/result.json.new"
   mv "$DIR/result.json.new" "$DIR/result.json"
   rm -f "$DIR/failures"
 }
@@ -304,7 +304,7 @@ run() { # <platform branch>
   STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   DIR="${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/verify-all/fresh-${STARTED//:/}"
   (umask 077; mkdir -p "$DIR")
-  ex_log "The platform's $branch (${COMMIT:0:7}) on a new cluster, without $FRESH_WITHOUT. Logs in $DIR"
+  ex_log "The platform's $branch (${COMMIT:0:7}) on a new cluster, with $BUILT. Logs in $DIR"
 
   STAGE=create UP=1 start=$SECONDS
   local -a from=()
@@ -312,7 +312,7 @@ run() { # <platform branch>
   [[ "$branch" == main ]] || from=(env ARGOCD_TARGET_REVISION="$branch")
   # Without --yes: if somebody's cluster has appeared by now, it asks, gets no answer and ends.
   child "$DIR/create.log" "${from[@]}" timeout -k 60 "${LIMIT_CREATE:-7200}" \
-    "$PLATFORM/kind/scripts/quickstart.sh" up --without "$FRESH_WITHOUT" --skip-host-setup || rc=$?
+    "$PLATFORM/kind/scripts/quickstart.sh" up ${FRESH_PRODUCTS:+"$FRESH_PRODUCTS"} --skip-host-setup || rc=$?
   if [[ -z "$STOP" ]]; then
     for bundle in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/cert.pem /dev/null; do [[ ! -e "$bundle" ]] || break; done
     cat "$bundle" "$RUN/home/.local/state/karchistrate/tls/ca.crt" >"$RUN/ca-bundle.crt" 2>/dev/null || true
@@ -344,6 +344,7 @@ run() { # <platform branch>
   [[ "$result" == passed ]] || exit 1
 }
 
+[[ -z "${FRESH_WITHOUT:-}" ]] || die2 "FRESH_WITHOUT is gone. Name what to build instead: FRESH_PRODUCTS=light, or keycloak for the smallest. Then: $0 install"
 case "${1:-}" in
   install) (( $# == 1 )) || usage; install_units ;;
   report) (( $# == 2 )) && [[ -f "$2" ]] || usage; report "$2" ;;
