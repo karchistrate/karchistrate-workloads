@@ -185,6 +185,33 @@ says "a branch that removes an Application is refused" \
 branch old change 2; g commit --allow-empty -m newer; request
 expect "a branch without the newest main is refused" 0 "error live-verify Not run: the branch doesn't have the newest commit of main. Rebase it first."; untouched
 
+# --- a platform that renders its ApplicationSets (its docs/adr/0013) -------
+chart() {
+  mkdir -p "$CHART/templates" "$CHART/kind"; g mv "$SETS" "$CHART/kind/appsets"
+  printf 'apiVersion: v2\nname: environments\nversion: 0.1.0\n' >"$CHART/Chart.yaml"
+  printf 'global: {settings: {domain: default.example, new: yes, revision: main}}\n' >"$CHART/kind/settings.yaml"
+  cat >"$CHART/templates/sets.yaml" <<'END'
+{{- range $path, $_ := .Files.Glob (printf "%s/appsets/*.yaml" .Values.environment) }}
+{{- $set := $.Files.Get $path | fromYaml }}
+{{- $_ := set $set.metadata "labels" (dict "settings" (printf "%s %v" $.Values.settings.domain $.Values.settings.new)) }}
+{{- range (first $set.spec.generators).list.elements }}
+{{- $_ := unset (set . "sources" (list (dict "targetRevision" $.Values.settings.revision "path" .path))) "targetRevision" }}
+{{- end }}
+---
+{{ toJson $set }}
+{{- end }}
+END
+}
+settings_are() { [[ "$(jq -r '.sets["kind-jaeger"].metadata.labels.settings' "$FAKE/argocd.json")" == "$1" ]] || fail "the settings: $(jq -c .sets "$FAKE/argocd.json")"; }
+CHART=infrastructure/environments
+branch chart chart; request
+expect "its ApplicationSets are rendered with the commit's settings while Argo CD has none" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+settings_are "default.example yes"
+[[ "$(grep -c 'prune=True' "$FAKE/log")" == 2 ]] || fail "each tier once"
+request; jq '.root.spec.source.helm.valuesObject = {environment: "kind", settings: {domain: "live.example", revision: "main"}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
+expect "and with the installation's when it has" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+settings_are "live.example yes"
+
 # --- and always back to main ----------------------------------------------
 branch bad change 3
 request; touch "$FAKE/dooms"

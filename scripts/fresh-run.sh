@@ -158,7 +158,7 @@ tiers() {
   local file excluded=""
   file="$RUN/home/.local/state/karchistrate/quickstart-values.yaml"
   [[ ! -f "$file" ]] || excluded="$(yq '.applicationSets.exclude' "$file" | tr -d '{}')"
-  for file in "$PLATFORM"/infrastructure/environments/kind/applicationsets/kind-*.yaml; do
+  for file in "$PLATFORM"/infrastructure/environments/kind/app*sets/kind-*.yaml; do # applicationsets/ before the platform's ADR 0013
     file="$(basename "$file")"
     [[ ",$excluded," == *",$file,"* ]] || { file="${file#kind-}"; echo "${file%.yaml}"; }
   done

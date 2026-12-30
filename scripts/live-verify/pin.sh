@@ -13,17 +13,17 @@
 #   unpin                             back to main, and wait until it is healthy
 #
 # How: the root Application (EX_ROOT_APP) is paused, and the commit's ApplicationSets are applied
-# with the commit as targetRevision. Undoing it needs nothing but the root: RESTORE turns its
+# as it would render them, with the commit as targetRevision. Undoing it needs nothing but the root: RESTORE turns its
 # auto-sync on again, and SYNC asks for a sync until all is back, because auto-sync can wait for
 # minutes before it heals again. unpin does that, or the Job in guard.yaml if we are gone.
 #
 # Some Applications stay on main: those with a setting that only the cluster has, because Argo CD
-# drops it when their source changes. The databases have one: where they archive their backups
-# (platform scripts/bootstrap/cnpg-backups.sh). Without it they would write to another place.
+# drops it when their source changes. The databases of a platform from before its ADR 0013 have
+# one: where they archive their backups. Without it they would write to another place.
 # ---------------------------------------------------------------------------
 
 : "${PIN_TIMEOUT:=2700}" "${RESTORE_TIMEOUT:=2700}" "${PIN_PAUSE:=5}"
-PIN_SETS=infrastructure/environments/kind/applicationsets
+PIN_CHART=infrastructure/environments # platform docs/adr/0013
 # What a test must not delete: it has data, or everything of its kind goes with it.
 PIN_PROTECTED='^(PersistentVolumeClaim|PersistentVolume|StatefulSet|Namespace|CustomResourceDefinition|Cluster|ObjectStore|Kafka|KafkaNodePool|KafkaTopic|KeeperCluster|ClickHouseCluster|OpenSearchCluster|Keycloak)$'
 RESTORE="$(jq -cn --arg key "$EX_PIN_ANNOTATION" '{metadata: {annotations: {($key): null}}, spec: {syncPolicy: {automated: {prune: true, selfHeal: true}}}}')"
@@ -61,21 +61,34 @@ pin_untested() { # stdin: paths
     | select(any) | $path'
 }
 
-# _pin_files <clone> <commit>: the ApplicationSet files that the root Application reads
-_pin_files() {
-  local only
-  only="$(jq -r --arg root "$EX_ROOT_APP" '.items[] | select(.metadata.name == $root) | .spec.source.directory.include // ""' "$PIN_DIR/apps.json")" || return 1
-  git -C "$1" ls-tree --name-only "$2" "$PIN_SETS/" | jq -Rr --arg only "$only" '
-    ($only | ltrimstr("{") | rtrimstr("}") | split(",") | map(gsub("\\s"; ""))) as $names
-    | select(endswith(".yaml") and ($only == "" or (split("/") | last | IN($names[]))))'
+# _pin_sets <clone> <commit>: the ApplicationSets that the root Application would have at this
+# commit, one JSON object per line
+_pin_sets() {
+  local tree="$PIN_DIR/tree"
+  rm -rf "$tree"; mkdir -p "$tree" || return 1
+  git -C "$1" archive "$2" "$PIN_CHART" | tar -x -C "$tree" || return 1
+  if [[ -f "$tree/$PIN_CHART/Chart.yaml" ]]; then
+    # Its values: what this installation has, with the commit as the revision. A setting that the
+    # commit adds comes from its own file. A root Application from before the chart has only a list.
+    jq --arg root "$EX_ROOT_APP" --arg commit "$2" --argjson defaults "$(yq -o json .global.settings "$tree/$PIN_CHART/kind/settings.yaml")" '
+      .items[] | select(.metadata.name == $root) | .spec.source
+      | (.helm.valuesObject // {environment: "kind", include: (.directory.include // "")})
+      | .settings = $defaults * (.settings // {}) * {revision: $commit}' "$PIN_DIR/apps.json" >"$PIN_DIR/values.json" || return 1
+    helm template applicationsets "$tree/$PIN_CHART" --namespace "$EX_ARGOCD_NAMESPACE" -f "$PIN_DIR/values.json" >"$PIN_DIR/rendered.yaml" || return 1
+  else _pin_files "$tree/$PIN_CHART/kind/applicationsets" >"$PIN_DIR/rendered.yaml" || return 1; fi
+  yq -o json -I 0 'select(. != null)' "$PIN_DIR/rendered.yaml" >"$PIN_DIR/rendered" || return 1
+  [[ -s "$PIN_DIR/rendered" ]] || { ex_warn "$2 has no ApplicationSets."; return 1; }
+  cat "$PIN_DIR/rendered"
 }
 
-# _pin_sets <clone> <commit>: these ApplicationSets, one JSON object per line
-_pin_sets() {
-  local file files
-  files="$(_pin_files "$1" "$2")" || return 1
-  [[ -n "$files" ]] || { ex_warn "$2 has no ApplicationSets."; return 1; }
-  while read -r file; do git -C "$1" show "$2:$file" | yq -o json -I 0 || return 1; done <<<"$files"
+# _pin_files <folder>: the same of a commit from before the chart, which has them as plain files
+_pin_files() {
+  local only file
+  only="$(jq -r --arg root "$EX_ROOT_APP" '.items[] | select(.metadata.name == $root) | .spec.source.directory.include // ""' "$PIN_DIR/apps.json")" || return 1
+  for file in "$1"/*.yaml; do
+    [[ -z "$only" ]] || grep -qxF "$(basename "$file")" <<<"$(tr -d '{} ' <<<"$only" | tr ',' '\n')" || continue
+    echo ---; cat "$file"
+  done
 }
 
 pin_removes() {
@@ -90,7 +103,9 @@ pin_removes() {
 # _pin_apply <file with ApplicationSets> <commit> <prune>
 _pin_apply() {
   jq -c --arg commit "$2" --argjson prune "$3" --arg root "$EX_ROOT_APP" --slurpfile kept "$PIN_DIR/kept.json" '
-      (.spec.generators[].list.elements[] | select(.name | in($kept[0]) | not)).targetRevision = $commit
+      .spec.generators[].list.elements[] |= (
+        if .name | in($kept[0]) | not then .targetRevision = $commit
+        elif has("sources") then .sources = $kept[0][.name] else . end)
       | .spec.template.spec.syncPolicy.automated.prune = $prune
       # Argo CD knows its own objects by this, and so removes a new ApplicationSet when it is back on main.
       | .metadata.annotations["argocd.argoproj.io/tracking-id"] = "\($root):argoproj.io/ApplicationSet:\(.metadata.namespace)/\(.metadata.name)"' "$1" \
@@ -181,7 +196,7 @@ unpin() {
   done
   if [[ -s "$PIN_DIR/kept.json" ]] && ! jq -en --slurpfile kept "$PIN_DIR/kept.json" --slurpfile now "$PIN_DIR/after.json" \
     '[$now[0].items[] | select(.metadata.name | in($kept[0])) | {key: .metadata.name, value: .spec.sources}] | from_entries == $kept[0]' >/dev/null; then
-    ex_warn "an Application lost a setting that only the cluster had. Platform: scripts/bootstrap/cnpg-backups.sh reapply"
+    ex_warn "an Application lost a setting that only the cluster had: $(jq -r 'keys | join(" ")' "$PIN_DIR/kept.json")"
     return 1
   fi
   guard_stop || return 1

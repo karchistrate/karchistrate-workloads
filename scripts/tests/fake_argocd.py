@@ -40,10 +40,11 @@ def applications():
     for appset in (data["sets"] if paused else mainsets).values():
         prune = appset["spec"]["template"]["spec"]["syncPolicy"]["automated"]["prune"]
         for element in appset["spec"]["generators"][0]["list"]["elements"]:
-            source = {"targetRevision": element["targetRevision"], "path": element["path"]}
+            # A platform with a chart for its ApplicationSets gives them the sources itself.
+            source = element.get("sources", [{"targetRevision": element.get("targetRevision"), "path": element["path"]}])[0]
             if element["name"] in data["live"]:
                 source["helm"] = {"valuesObject": data["live"][element["name"]], "valueFiles": ["$values/" + element["path"] + "/db-values.yaml"]}
-            pinned = element["targetRevision"] != "main"
+            pinned = source["targetRevision"] != "main"
             doomed = pinned and not prune and (state / "dooms").exists()
             yield {
                 "metadata": {"name": element["name"], "labels": {"argocd.argoproj.io/environment": "kind"}},
@@ -102,7 +103,10 @@ elif words.startswith("apply --server-side"):
         log(f"apply {new['metadata']['name']} prune={new['spec']['template']['spec']['syncPolicy']['automated']['prune']}")
         for element in new["spec"]["generators"][0]["list"]["elements"]:
             # What Argo CD does to a live setting when the source changes.
-            if element["targetRevision"] != "main" and data["live"].pop(element["name"], None):
+            live = data["live"].get(element["name"])
+            same = element["sources"][0].get("helm", {}).get("valuesObject") == live if "sources" in element else element["targetRevision"] == "main"
+            if live and not same:
+                del data["live"][element["name"]]
                 log(f"lost the setting of {element['name']}")
     save()
 elif words.startswith("apply -f -"):

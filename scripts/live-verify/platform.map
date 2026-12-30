@@ -39,7 +39,12 @@ infrastructure/images/argo-cd/**                       hand    all
 infrastructure/environments/kind/bootstrap/**          hand    all
 infrastructure/environments/kind/mock-oauth/**         hand    all
 kind/**                                                hand    all
+infrastructure/environments/kind/settings.yaml         hand    all
+infrastructure/environments/kind/appsets/**            pin     all
 infrastructure/environments/kind/applicationsets/**    pin     all
+infrastructure/environments/templates/**               pin     all
+infrastructure/environments/application.yaml.gotmpl    pin     all
+infrastructure/environments/Chart.yaml                 pin     all
 
 # --- what everything uses ---
 infrastructure/environments/kind/keycloak/manifests/realm-import.yaml  hand  all
