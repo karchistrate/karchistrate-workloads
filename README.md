@@ -1,18 +1,18 @@
-# Archistrate Workloads
+# Karchistrate Workloads
 
 Building blocks and runnable examples for
-[Archistrate Platform](https://github.com/archistrate/archistrate-platform): autonomous workloads, including AI agents,
+[Karchistrate Platform](https://github.com/karchistrate/karchistrate-platform): autonomous workloads, including AI agents,
 MCP servers, streaming apps and workflows. The platform repo owns the cluster: identity, data, messaging, observability
 and the agent runtimes. This repo owns what runs on it.
 
 > **Status:** start with [`examples/`](examples/README.md): ten examples that deploy, verify themselves and tear down
 > again. The building-block folders are still empty; they fill up from
-> Phase 2 of the [roadmap](https://github.com/archistrate/archistrate-platform/blob/main/docs/roadmap/PLAN.md) onward.
+> Phase 2 of the [roadmap](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/roadmap/PLAN.md) onward.
 
 ## Layout
 
 Building blocks are organized by type, and `systems/` composes them
-([platform plan §3.2](https://github.com/archistrate/archistrate-platform/blob/main/docs/roadmap/PLAN.md), D9).
+([platform plan §3.2](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/roadmap/PLAN.md), D9).
 Every unit is self-contained: code, deployment, governance and tests.
 
 | Path | What |
@@ -22,7 +22,7 @@ Every unit is self-contained: code, deployment, governance and tests.
 | [`mcp/<server>/`](mcp/) | MCP servers (Rust by default), `mcp.yaml` tool inventory |
 | [`harnesses/<name>/`](harnesses/) | Bring-your-own kagent harness images (adapters) |
 | [`services/<svc>/`](services/) | Non-agent runtime services (agent-waker, hitl-hub, matrix-bridge) |
-| [`workflows/archistrate.dev/`](workflows/) | Argo Workflows templates, Argo Events sensors and event sources |
+| [`workflows/karchistrate.dev/`](workflows/) | Argo Workflows templates, Argo Events sensors and event sources |
 | [`events/`](events/) | CloudEvents data schemas and Kafka topic claims |
 | [`systems/<system>/`](systems/) | Compositions: which agents, MCP servers, workflows and topics form a solution |
 | [`models/`](models/) | LLM routing and memory policy |
@@ -42,7 +42,7 @@ even though only kind is deployed today (portability rule 1).
 ## Examples
 
 They run on a local cluster that the platform's
-[quickstart](https://github.com/archistrate/archistrate-platform/blob/main/QUICKSTART.md) creates. Both repos and their
+[quickstart](https://github.com/karchistrate/karchistrate-platform/blob/main/QUICKSTART.md) creates. Both repos and their
 images are public, so no GitHub token is needed.
 
 ```bash

@@ -14,12 +14,12 @@
 #   scripts/fresh-run.sh report <result.json>   report a finished run (again)
 # Env:
 #   FRESH_WITHOUT     the platform's tiers to leave out, for quickstart.sh up --without
-#                     (kafka,opensearch). `install` writes it to ~/.config/archistrate/fresh-run.env
+#                     (kafka,opensearch). `install` writes it to ~/.config/karchistrate/fresh-run.env
 #   FRESH_REF         the branch of this repo whose suites run (main)
 #   FRESH_KEEP        1: don't delete the cluster at the end. The next run does
 #   FRESH_DRY_RUN     1: print the issue, don't post it. Always so for a branch
 #   FRESH_WAIT        seconds for the Applications to become healthy after the bootstrap (1800)
-#   FRESH_DIR         everything it writes, except the logs (~/.local/state/archistrate/fresh)
+#   FRESH_DIR         everything it writes, except the logs (~/.local/state/karchistrate/fresh)
 #   OPENAI_API_KEY    optional: without it, the examples with an agent don't run
 # Exit code: as weekly-run.sh. 75, not now, also if this machine has a cluster of the same name.
 #
@@ -38,27 +38,27 @@ source "$ROOT/examples/_lib/oidc.sh"
 # shellcheck source=run-lib.sh
 source "$ROOT/scripts/run-lib.sh"
 
-UNIT=archistrate-fresh-run
+UNIT=karchistrate-fresh-run
 # shellcheck disable=SC2034  # for run-lib.sh
 TITLE="The weekly run on a fresh cluster failed"
-CLUSTER=archistrate # quickstart.sh has no other name
+CLUSTER=karchistrate # quickstart.sh has no other name
 : "${FRESH_PORTS:=80 443 5432 6443 9094 9095}" # kind/kind-config.yaml
 : "${FRESH_WITHOUT:=kafka,opensearch}" "${FRESH_REF:=main}" "${FRESH_KEEP:=0}" "${FRESH_DRY_RUN:=0}" "${FRESH_WAIT:=1800}"
-: "${FRESH_DIR:=$HOME/.local/state/archistrate/fresh}"
+: "${FRESH_DIR:=$HOME/.local/state/karchistrate/fresh}"
 DRY_RUN="$FRESH_DRY_RUN"
-WORKLOADS="$FRESH_DIR/archistrate-workloads" PLATFORM_CLONE="$FRESH_DIR/archistrate-platform"
+WORKLOADS="$FRESH_DIR/karchistrate-workloads" PLATFORM_CLONE="$FRESH_DIR/karchistrate-platform"
 RUN="$FRESH_DIR/run"
-PLATFORM="$RUN/archistrate-platform" # a copy of the clone, for this run
+PLATFORM="$RUN/karchistrate-platform" # a copy of the clone, for this run
 
 usage() { sed -n '/^# Usage:/,/^# Env/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 
 install_units() {
-  local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/archistrate"
+  local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/karchistrate"
   ex_require systemctl unshare
   path="$(unit_path docker kind kubectl kubectl-ate helm yq jq git gh curl openssl python3)"
   mkdir -p "$FRESH_DIR" "$units" "$config"
   clone "$ROOT" "$WORKLOADS"
-  clone "$ARCHISTRATE_PLATFORM_DIR" "$PLATFORM_CLONE"
+  clone "$KARCHISTRATE_PLATFORM_DIR" "$PLATFORM_CLONE"
   update "$WORKLOADS" "$FRESH_REF"
   [[ -x "$WORKLOADS/scripts/fresh-run.sh" ]] || die2 "$FRESH_REF has no scripts/fresh-run.sh."
   printf '%s=%s\n' PATH "$path" FRESH_WITHOUT "$FRESH_WITHOUT" >"$config/fresh-run.env"
@@ -76,7 +76,7 @@ isolated() {
   local name
   local -a env=(HOME="$RUN/home" PATH="$PATH" TMPDIR="$RUN/tmp" LANG="${LANG:-C}" USER="${USER:-$(id -un)}"
     KUBECONFIG="$RUN/home/.kube/config_kind" HOSTS_FILE="$RUN/hosts" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
-    ARCHISTRATE_PLATFORM_DIR="$PLATFORM" FRESH_DIR="$FRESH_DIR"
+    KARCHISTRATE_PLATFORM_DIR="$PLATFORM" FRESH_DIR="$FRESH_DIR"
     # Where the bootstrap waits an hour by default. The seeds wait for the tiers, one after another.
     QUICKSTART_WAIT="$FRESH_WAIT" SEED_NAMESPACE_TIMEOUT=$((FRESH_WAIT + 900)) CNPG_BOOTSTRAP_TIMEOUT=$((FRESH_WAIT + 900)))
   for name in DOCKER_HOST DOCKER_CONTEXT OPENAI_API_KEY; do
@@ -156,7 +156,7 @@ pass() { PASSED=$((PASSED + 1)); ex_ok "$1"; }
 # tiers: the optional and core tiers that the bootstrap was asked for, one per line
 tiers() {
   local file excluded=""
-  file="$RUN/home/.local/state/archistrate/quickstart-values.yaml"
+  file="$RUN/home/.local/state/karchistrate/quickstart-values.yaml"
   [[ ! -f "$file" ]] || excluded="$(yq '.applicationSets.exclude' "$file" | tr -d '{}')"
   for file in "$PLATFORM"/infrastructure/environments/kind/applicationsets/kind-*.yaml; do
     file="$(basename "$file")"
@@ -302,7 +302,7 @@ run() { # <platform branch>
     || { cat "$RUN/names" >&2; die2 "the platform's names don't lead to 127.0.0.1 here, so the checks could reach another cluster."; }
 
   STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  DIR="${XDG_STATE_HOME:-$HOME/.local/state}/archistrate/verify-all/fresh-${STARTED//:/}"
+  DIR="${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/verify-all/fresh-${STARTED//:/}"
   (umask 077; mkdir -p "$DIR")
   ex_log "The platform's $branch (${COMMIT:0:7}) on a new cluster, without $FRESH_WITHOUT. Logs in $DIR"
 
@@ -315,7 +315,7 @@ run() { # <platform branch>
     "$PLATFORM/kind/scripts/quickstart.sh" up --without "$FRESH_WITHOUT" --skip-host-setup || rc=$?
   if [[ -z "$STOP" ]]; then
     for bundle in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/cert.pem /dev/null; do [[ ! -e "$bundle" ]] || break; done
-    cat "$bundle" "$RUN/home/.local/state/archistrate/tls/ca.crt" >"$RUN/ca-bundle.crt" 2>/dev/null || true
+    cat "$bundle" "$RUN/home/.local/state/karchistrate/tls/ca.crt" >"$RUN/ca-bundle.crt" 2>/dev/null || true
     if (( ! rc )) && ! { names_are_local && kubectl_is_local; } >>"$DIR/create.log" 2>&1; then
       fail "kubectl and the platform's names lead to the new cluster"; rc=1
     else check_bootstrap "$rc" "$DIR/create.log"; fi
@@ -359,12 +359,12 @@ case "${1:-}" in
       flock -n 8 || not_now "the weekly run is under way."
     fi
     clone "$ROOT" "$WORKLOADS"
-    clone "$ARCHISTRATE_PLATFORM_DIR" "$PLATFORM_CLONE"
+    clone "$KARCHISTRATE_PLATFORM_DIR" "$PLATFORM_CLONE"
     update "$WORKLOADS" "$FRESH_REF"
     update "$PLATFORM_CLONE" "${2:-main}"
     [[ -x "$WORKLOADS/scripts/fresh-run.sh" ]] || die2 "$FRESH_REF has no scripts/fresh-run.sh."
     # This file may just have changed, so the new one goes on.
-    ARCHISTRATE_PLATFORM_DIR="$PLATFORM_CLONE" exec "$WORKLOADS/scripts/fresh-run.sh" _run "${2:-main}" ;;
+    KARCHISTRATE_PLATFORM_DIR="$PLATFORM_CLONE" exec "$WORKLOADS/scripts/fresh-run.sh" _run "${2:-main}" ;;
   _run) shift; run "$@" ;;
   _sign-in) sign_in ;;
   clean)

@@ -3,7 +3,7 @@
 The other examples stay inside the cluster. Here, someone at a laptop calls an MCP server and an agent over HTTPS,
 with a token they got by signing in from the command line. The platform's edge gateway decides who gets in.
 
-**Proves** (platform [AUTH.md](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)
+**Proves** (platform [AUTH.md](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)
 §3.7 for the MCP server, §3.10 for the agent):
 
 | Where | What it checks | `verify.sh` shows |
@@ -37,7 +37,7 @@ examples/05-edge-exposure/teardown.sh   # sessions first, then everything else; 
 ```
 
 Needs, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
-`scripts/prereqs/install-kubectl-ate.sh`, for the teardown), `curl`, and `ex-05-edge.kind.archistrate.dev` in your hosts
+`scripts/prereqs/install-kubectl-ate.sh`, for the teardown), `curl`, and `ex-05-edge.kind.karchistrate.dev` in your hosts
 block (platform `kind/scripts/use-cluster.sh` writes it). The platform must own the namespace `ex-05-edge-exposure` and
 the grants and route in `kagent/manifests/edge-agents.yaml` (kagent README, "Agents that people reach from outside"),
 and its `examples` AppProject must allow kgateway's `GatewayExtension` and `TrafficPolicy`.
@@ -48,10 +48,10 @@ Add your Keycloak user to the group `ex-05-edge-exposure-users`. Then:
 
 ```bash
 TOKEN="$(examples/05-edge-exposure/token.sh)"     # shows a URL: open it, sign in, approve
-curl https://ex-05-edge.kind.archistrate.dev/mcp -H "Authorization: Bearer $TOKEN" \
+curl https://ex-05-edge.kind.karchistrate.dev/mcp -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"whoami","arguments":{}}}'
-curl https://ex-05-edge.kind.archistrate.dev/agents/ex-05-edge-exposure/edge-agent -H "Authorization: Bearer $TOKEN" \
+curl https://ex-05-edge.kind.karchistrate.dev/agents/ex-05-edge-exposure/edge-agent -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
   -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m-1","role":"ROLE_USER","parts":[{"text":"What is your code phrase?"}]}}}'
 ```
@@ -79,7 +79,7 @@ Teardown can't delete your own sessions with the agent, so delete those in the k
 
 ## Not on the Internet
 
-"Outside" means outside the cluster: `*.kind.archistrate.dev` resolves to a private address. The platform's Cloudflare
+"Outside" means outside the cluster: `*.kind.karchistrate.dev` resolves to a private address. The platform's Cloudflare
 tunnel publishes only the hostnames configured in Cloudflare, and enters the gateway through the plain-HTTP listener,
 where this example has no route. `verify.sh` checks both the listener and the public DNS answer.
 

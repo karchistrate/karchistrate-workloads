@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-07-ambient-agent
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 07-ambient-agent
+      examples.platform.karchistrate.dev/name: 07-ambient-agent
     includeTemplates: true
 resources:
   - kafka-ca.yaml

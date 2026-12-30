@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please **do not open a public issue** for a security problem. Report it privately through GitHub's
-[private vulnerability reporting](https://github.com/archistrate/archistrate-workloads/security/advisories/new)
+[private vulnerability reporting](https://github.com/karchistrate/karchistrate-workloads/security/advisories/new)
 (**Security → Report a vulnerability**). Include what is affected (unit, example, image or workflow), how to
 reproduce it, and the impact you expect.
 
@@ -23,7 +23,7 @@ In scope:
 
 Out of scope:
 * The platform itself. Report those issues to
-  [archistrate-platform](https://github.com/archistrate/archistrate-platform/security/advisories/new).
+  [karchistrate-platform](https://github.com/karchistrate/karchistrate-platform/security/advisories/new).
 * Vulnerabilities in upstream products (kagent, agentgateway, Argo CD, …). Report those upstream.
 
 ## Secrets

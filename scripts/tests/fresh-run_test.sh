@@ -58,10 +58,10 @@ if [[ "$1" == hosts ]]; then
   exit 0
 fi
 echo "quickstart $*" >>"$STATE/calls"; env >"$STATE/env"
-echo node-1 >"$STATE/nodes"; echo "$RUN/archistrate-platform/local_mount" >"$STATE/mounts"
-mkdir -p "$HOME/.local/state/archistrate/tls" "$(dirname "$0")/../../local_mount/data"
-echo ca >"$HOME/.local/state/archistrate/tls/ca.crt"
-echo 'applicationSets: {exclude: "{kind-kafka.yaml,kind-opensearch.yaml}"}' >"$HOME/.local/state/archistrate/quickstart-values.yaml"
+echo node-1 >"$STATE/nodes"; echo "$RUN/karchistrate-platform/local_mount" >"$STATE/mounts"
+mkdir -p "$HOME/.local/state/karchistrate/tls" "$(dirname "$0")/../../local_mount/data"
+echo ca >"$HOME/.local/state/karchistrate/tls/ca.crt"
+echo 'applicationSets: {exclude: "{kind-kafka.yaml,kind-opensearch.yaml}"}' >"$HOME/.local/state/karchistrate/quickstart-values.yaml"
 if [[ -e "$STATE/hang" ]]; then touch "$STATE/running"; sleep 30; fi
 cat "$STATE/warnings" 2>/dev/null
 exit "$(cat "$STATE/up-rc")"
@@ -82,8 +82,8 @@ git_quiet() { git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=f
 for repo in work platform; do
   (cd "$TMP/$repo" && git_quiet init && git_quiet add -A && git_quiet commit -m one && git_quiet branch topic)
 done
-git_quiet clone "$TMP/work" "$FRESH_DIR/archistrate-workloads"
-git_quiet clone "$TMP/platform" "$FRESH_DIR/archistrate-platform"
+git_quiet clone "$TMP/work" "$FRESH_DIR/karchistrate-workloads"
+git_quiet clone "$TMP/platform" "$FRESH_DIR/karchistrate-platform"
 
 fail() { echo "  FAIL $1" >&2; cat "$TMP/output" >&2; cat "$STATE/calls" "$STATE/posted" 2>/dev/null >&2 || true; exit 1; }
 fresh() {
@@ -106,7 +106,7 @@ fresh
 expect_exit 0 "a run that passes creates, tests and deletes the cluster, and posts nothing"
 [[ "$(cat "$STATE/calls")" == "quickstart up --without kafka,opensearch --skip-host-setup
 verify-all --only argocd,00-smoke
-kind delete cluster --name archistrate --kubeconfig $RUN/home/.kube/config_kind" && ! -e "$STATE/gh" ]] || fail "the calls"
+kind delete cluster --name karchistrate --kubeconfig $RUN/home/.kube/config_kind" && ! -e "$STATE/gh" ]] || fail "the calls"
 result '.result == "passed" and [.suites[].name] == ["fresh-cluster", "argocd"] and .suites[0].checks == {ok: 5, failed: 0, skipped: 0}
   and [.suites[0].stages[].name] == ["create", "delete"]'
 nothing_left
@@ -148,7 +148,7 @@ fresh; touch "$STATE/volume-stays"
 expect_exit 1 "something that is left of the cluster fails the run"
 posted '| fresh-cluster | delete | `nothing is left of the cluster: …` |'
 
-fresh; echo somebodys >"$STATE/nodes"; echo /home/somebody/archistrate-platform/local_mount >"$STATE/mounts"
+fresh; echo somebodys >"$STATE/nodes"; echo /home/somebody/karchistrate-platform/local_mount >"$STATE/mounts"
 expect_exit 75 "refused: a cluster of the same name that it didn't create"
 [[ ! -s "$STATE/calls" && "$(cat "$STATE/nodes")" == somebodys ]] || fail "it was touched"
 expect_exit 2 "and 'clean' doesn't delete that one either" clean

@@ -15,7 +15,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -52,7 +52,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -86,7 +86,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -119,7 +119,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -146,7 +146,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -169,7 +169,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -204,7 +204,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -233,7 +233,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple
@@ -261,7 +261,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 spec:
   authorization:
     type: simple

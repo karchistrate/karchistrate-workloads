@@ -8,7 +8,7 @@ data into Kafka **as its own least-privilege identity** from an application name
 brokers refuse every write outside an identity's ACLs and every client without a valid token. Teardown leaves zero
 leftovers: topics, ACLs, Keycloak clients, the RustFS bucket and policies included.
 
-**What it adds (K.2a):** a **Kafka console** at `https://kafka-lab.kind.archistrate.dev`. A Rust backend-for-frontend
+**What it adds (K.2a):** a **Kafka console** at `https://kafka-lab.kind.karchistrate.dev`. A Rust backend-for-frontend
 serves a React SPA behind oauth2-proxy; a `kafka-viewers` member walks cluster → topic → partition, and anyone
 without a Kafka role is refused. The BFF re-checks every API call's access token itself and reads Kafka as its own
 least-privilege identity, so the broker, not the UI, keeps the other applications' topics out of view.
@@ -117,7 +117,7 @@ flowchart LR
   LAB -- probes as each identity --> K
   SIM & LAB -. client credentials .-> KC
   LAB -. rc pod, root keys .-> S3
-  GW[kgateway<br/>kafka-lab.kind.archistrate.dev] --> OP[oauth2-proxy<br/>kafka-viewer / kafka-admin] --> CON[kafka-console<br/>BFF + SPA]
+  GW[kgateway<br/>kafka-lab.kind.karchistrate.dev] --> OP[oauth2-proxy<br/>kafka-viewer / kafka-admin] --> CON[kafka-console<br/>BFF + SPA]
   CON -- metadata, configs, watermarks --> K
   CON -. sizes, rates, quorum .-> PROM[(Prometheus<br/>platform P8)]
   CON -- lake browser, read-only --> S3
@@ -166,7 +166,7 @@ cargo test -p market-sim                                                      # 
 
 With `--sink kafka` it reads `EX11_KAFKA_BOOTSTRAP`, `EX11_KAFKA_CA`, `EX11_OIDC_TOKEN_ENDPOINT` and
 `EX11_OIDC_CLIENT_ID`/`_SECRET` ([ex11-common/src/kafka.rs](crates/ex11-common/src/kafka.rs)). From the workstation
-that is the `oauth` listener through kgateway (`kafka-oauth.kind.archistrate.dev:9095`, the Strimzi cluster CA from
+that is the `oauth` listener through kgateway (`kafka-oauth.kind.karchistrate.dev:9095`, the Strimzi cluster CA from
 `kafka/kafka-cluster-ca-cert`) with the `ex-11-kafka-markets-market-sim` client's secret
 (`kubectl -n ex-11-kafka-markets get secret kafka-client-market-sim`). Use `--instance` with another name, so its
 checkpoint doesn't collide with the in-cluster `market-sim-0`.
@@ -320,7 +320,7 @@ the append-only audit topic, empty groups only), and the role.
   partition on `sim_date`, columns, and the last 20 snapshots with their added and total rows and the streaming query
   id and epoch that make the sink exactly-once.
 
-The same objects show in the RustFS console (`https://rustfs.kind.archistrate.dev`, bucket `ex-11-kafka-markets`)
+The same objects show in the RustFS console (`https://rustfs.kind.karchistrate.dev`, bucket `ex-11-kafka-markets`)
 for members of `rustfs-viewers`/`rustfs-admins`.
 
 Kafka has no API for replica sizes or the quorum that librdkafka speaks, so those come from Prometheus (platform P8:
@@ -331,7 +331,7 @@ Sign in as a throwaway user (`deploy.sh` creates them; passwords in Secret `cons
 
 ```bash
 kubectl -n ex-11-kafka-markets get secret console-users -o jsonpath='{.data.viewer}' | base64 -d; echo
-# then open https://kafka-lab.kind.archistrate.dev as ex-11-kafka-markets-viewer
+# then open https://kafka-lab.kind.karchistrate.dev as ex-11-kafka-markets-viewer
 ```
 
 `ex-11-kafka-markets-admin` (`kafka-admins`) also gets the admin actions and changes the Lab; `ex-11-kafka-markets-nobody` gets 403 from
@@ -437,7 +437,7 @@ the platform's `scripts/kafka/cruise-control.sh`.
   ok   market-sim writing to the platform's app-events is refused (TOPIC_AUTHORIZATION_FAILED)
   ok   the read-only auditor writing to ex11.markets.trades.v1 is refused (TOPIC_AUTHORIZATION_FAILED)
   ok   a client without a valid token is refused (SASL authentication failure)
-==> Console (K.2): https://kafka-lab.kind.archistrate.dev through oauth2-proxy, as the throwaway users
+==> Console (K.2): https://kafka-lab.kind.karchistrate.dev through oauth2-proxy, as the throwaway users
   ok   the viewer (ex-11-kafka-markets-viewer) signs in through oauth2-proxy
   ok   the console's SPA is served to the viewer
   ok   the BFF sees the viewer as kafka-viewer, not admin

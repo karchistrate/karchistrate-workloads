@@ -15,8 +15,8 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 ex_require yq od
-[[ "$(kubectl get namespace "$EX_NAMESPACE" -o jsonpath='{.metadata.labels.platform\.archistrate\.dev/app-namespace}' 2>/dev/null)" == true ]] \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned application namespace (archistrate-platform ADR 0010): the Kafka tier creates it."
+[[ "$(kubectl get namespace "$EX_NAMESPACE" -o jsonpath='{.metadata.labels.platform\.karchistrate\.dev/app-namespace}' 2>/dev/null)" == true ]] \
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned application namespace (karchistrate-platform ADR 0010): the Kafka tier creates it."
 image="$(services_image)" || ex_die "the services image is not pinned: run scripts/images/pin.sh examples/$EX_NAME."
 ex_ok "image $image"
 console="$(console_image)" || ex_die "the console image is not pinned: run scripts/images/pin.sh examples/$EX_NAME."

@@ -5,7 +5,7 @@
 use rdkafka::message::{Header, OwnedHeaders};
 
 /// Where the schemas live; `ce_dataschema` is `<base>/<file>`.
-pub const SCHEMA_BASE: &str = "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas";
+pub const SCHEMA_BASE: &str = "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas";
 
 /// The CloudEvents attributes of one record.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,7 +14,7 @@ pub struct CloudEvent<'a> {
     pub id: &'a str,
     /// `ce_source`, e.g. `/ex-11-kafka-markets/market-sim/market-sim-0`.
     pub source: &'a str,
-    /// `ce_type`, e.g. `dev.archistrate.ex11.markets.trade.v1`.
+    /// `ce_type`, e.g. `dev.karchistrate.ex11.markets.trade.v1`.
     pub ty: &'a str,
     /// `ce_time`: the event time (simulated for market data).
     pub time: &'a str,
@@ -48,7 +48,7 @@ impl CloudEvent<'_> {
     }
 }
 
-/// `ce_type` of an ex11 entity: `dev.archistrate.ex11.<domain>.<entity>.v<major>`.
+/// `ce_type` of an ex11 entity: `dev.karchistrate.ex11.<domain>.<entity>.v<major>`.
 pub fn ce_type(domain: &str, entity: &str, major: u32) -> String {
-    format!("dev.archistrate.ex11.{domain}.{entity}.v{major}")
+    format!("dev.karchistrate.ex11.{domain}.{entity}.v{major}")
 }

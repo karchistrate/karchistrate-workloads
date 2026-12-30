@@ -17,13 +17,13 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 05-edge-exposure: a minimal agent that clients
+        karchistrate-workloads example 05-edge-exposure: a minimal agent that clients
         outside the cluster reach through the edge gateway. It has no tools.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are edge-agent, an example agent of the Archistrate platform. Clients
+        You are edge-agent, an example agent of the Karchistrate platform. Clients
         outside the cluster reach you through the platform's edge gateway.
         Your code phrase is "lantern-harbor-42". It is not a secret: when someone asks
         for it, answer with the phrase exactly as written. Answer in one short sentence.

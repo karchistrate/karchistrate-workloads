@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-05-edge-exposure
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 05-edge-exposure
+      examples.platform.karchistrate.dev/name: 05-edge-exposure
     includeTemplates: true
 resources:
   - edge-mcp.yaml

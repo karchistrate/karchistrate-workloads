@@ -63,8 +63,8 @@ spec:
             - {name: WAKER_KAFKA_CA, value: /etc/waker/kafka-ca/ca.crt}
             # The public issuer (CoreDNS rewrite): the gateway and the brokers check `iss`.
             - name: WAKER_TOKEN_ENDPOINT
-              value: https://iam.kind.archistrate.dev/realms/platform/protocol/openid-connect/token
-            - {name: WAKER_EXTRA_CA, value: /etc/archistrate/gateway-ca/ca.crt}
+              value: https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token
+            - {name: WAKER_EXTRA_CA, value: /etc/karchistrate/gateway-ca/ca.crt}
             - name: WAKER_CLIENT_ID
               valueFrom: {secretKeyRef: {name: client-waker, key: client-id}}
             - name: WAKER_CLIENT_SECRET
@@ -88,7 +88,7 @@ spec:
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
             - {name: kafka-ca, mountPath: /etc/waker/kafka-ca, readOnly: true}
-            - {name: gateway-ca, mountPath: /etc/archistrate/gateway-ca, readOnly: true}
+            - {name: gateway-ca, mountPath: /etc/karchistrate/gateway-ca, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
         - {name: kafka-ca, secret: {secretName: kafka-cluster-ca}}

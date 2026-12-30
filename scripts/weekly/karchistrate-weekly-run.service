@@ -2,15 +2,15 @@
 # updates itself to main first.
 [Unit]
 Description=Run every check of the platform and the examples against the kind cluster
-Documentation=https://github.com/archistrate/archistrate-workloads/blob/main/examples/README.md
+Documentation=https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/README.md
 # "Not now" (exit code 75) is tried again every 30 minutes, 12 times.
 StartLimitIntervalSec=12h
 StartLimitBurst=12
 
 [Service]
 Type=oneshot
-EnvironmentFile=%h/.config/archistrate/weekly-run.env
-ExecStart=%h/.local/state/archistrate/weekly/archistrate-workloads/scripts/weekly-run.sh run
+EnvironmentFile=%h/.config/karchistrate/weekly-run.env
+ExecStart=%h/.local/state/karchistrate/weekly/karchistrate-workloads/scripts/weekly-run.sh run
 Restart=on-failure
 RestartPreventExitStatus=1 2 130
 RestartSec=30min

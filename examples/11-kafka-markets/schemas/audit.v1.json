@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/audit.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/audit.v1.json",
   "title": "ex11 lab audit v1",
   "description": "One admin action of the Kafka console (topic ex11.lab.audit.v1, key = the target resource; K.3). Consumers ignore unknown fields.",
   "type": "object",

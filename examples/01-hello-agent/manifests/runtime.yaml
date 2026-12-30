@@ -14,7 +14,7 @@ kind: ServiceAccount
 metadata:
   name: hello-agent-worker
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -23,7 +23,7 @@ kind: WorkerPool
 metadata:
   name: hello-agent
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
     # Placement labels kagent-generated actor templates select on; keep them.
     kagent.dev/worker-pool-name: hello-agent
     kagent.dev/worker-pool-namespace: ex-01-hello-agent
@@ -32,7 +32,7 @@ metadata:
 spec:
   replicas: 1
   # The platform's mirror of the Substrate worker (same release as its substrate
-  # tier: archistrate-platform infrastructure/images/substrate/images.yaml).
+  # tier: karchistrate-platform infrastructure/images/substrate/images.yaml).
   workerImage: ghcr.io/karchistrate/images/ateworker-gvisor:v1.0.1
   sandboxClasses:
     - name: gvisor
@@ -46,7 +46,7 @@ kind: Harness
 metadata:
   name: hello-agent
   labels:
-    examples.platform.archistrate.dev/name: 01-hello-agent
+    examples.platform.karchistrate.dev/name: 01-hello-agent
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:

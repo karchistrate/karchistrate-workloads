@@ -8,7 +8,7 @@ source "$(dirname "$0")/lib.sh"
 
 ex_guard
 kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (archistrate-platform ADR 0008): the kagent tier creates it."
+  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
 ex_repo_credential
 ex_prereq_apply
 ex_app_apply

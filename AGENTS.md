@@ -1,6 +1,6 @@
 # AGENTS.md: guide for coding agents
 
-Archistrate Workloads holds what runs on [Archistrate Platform](https://github.com/archistrate/archistrate-platform):
+Karchistrate Workloads holds what runs on [Karchistrate Platform](https://github.com/karchistrate/karchistrate-platform):
 agents, MCP servers, apps, services, workflows and the Phase E examples. Read [README.md](README.md) for the layout.
 This file is the operating manual.
 
@@ -11,7 +11,7 @@ This file is the operating manual.
 2. **Never write a secret into the repo.** No placeholder passwords either: `deploy.sh` generates
    what an example needs.
 3. **Every unit ships `kind`, `dev` and `prod` overlays** from its first PR (`deploy/envs/<env>/`). Never hard-code
-   kind-only values (`*.kind.archistrate.dev`, `rustfs`, `ghcr.io`) outside an env overlay. A kind-only mechanism
+   kind-only values (`*.kind.karchistrate.dev`, `rustfs`, `ghcr.io`) outside an env overlay. A kind-only mechanism
    needs a named EKS analog in its README.
 4. **Multi-arch images only** (amd64 + arm64). The kind host is an arm64 Mac mini.
 5. **Charters are governance.** `agents/*/charter.yaml` changes need the owner's review (CODEOWNERS).
@@ -40,7 +40,7 @@ Each `examples/<NN-name>/` has `deploy.sh`, `verify.sh`, `teardown.sh`, `README.
 | `substrate.sh` | read-only `kubectl ate` as `substrate-admin` (short-lived token); an Agent's actors, templates and tags |
 | `leftovers.sh` | `ex_leftovers`: no labelled object may survive teardown |
 
-Rules: namespaces are `ex-<NN-name>`; every object carries the label `examples.platform.archistrate.dev/name=<NN-name>`
+Rules: namespaces are `ex-<NN-name>`; every object carries the label `examples.platform.karchistrate.dev/name=<NN-name>`
 (the domain comes from `config.sh`); `deploy.sh` and `teardown.sh` are idempotent; `verify.sh` has positive **and**
 negative checks; `teardown.sh` ends with the leftover check.
 

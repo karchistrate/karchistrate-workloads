@@ -14,7 +14,7 @@ import sys
 
 root = pathlib.Path(os.environ["FAKE_CLUSTER"])
 args = sys.argv[1:]
-label = "examples.platform.archistrate.dev/name"
+label = "examples.platform.karchistrate.dev/name"
 
 
 def fail(message):
@@ -30,7 +30,7 @@ lease = root / "lease.json"
 if args[0] == "ate":
     print("v0")
 elif words.startswith("config current-context"):
-    print("kind-archistrate")
+    print("kind-karchistrate")
 elif words.startswith("api-resources"):
     print("pods\nconfigmaps\napplications.argoproj.io\nleases.coordination.k8s.io")
 elif words.startswith("get nodes"):

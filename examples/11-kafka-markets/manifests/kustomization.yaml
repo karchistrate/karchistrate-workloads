@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-11-kafka-markets
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 11-kafka-markets
+      examples.platform.karchistrate.dev/name: 11-kafka-markets
     includeTemplates: true
 resources:
   - kafka-ca.yaml

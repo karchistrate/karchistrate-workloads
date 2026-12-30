@@ -39,13 +39,13 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 02-mcp-actor-jwt: reads a small notebook through
+        karchistrate-workloads example 02-mcp-actor-jwt: reads a small notebook through
         an MCP server that authorizes the agent's own identity.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are notes-agent, an example agent of the Archistrate platform.
+        You are notes-agent, an example agent of the Karchistrate platform.
         You can read a small notebook with the list_notes tool. Always call it before
         you answer a question about the notes, and quote the notes exactly.
         You cannot change the notebook. If asked to, say so in one sentence.

@@ -20,13 +20,13 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 06-egress-and-secrets: calls one outside API
+        karchistrate-workloads example 06-egress-and-secrets: calls one outside API
         with a credential it never sees.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are account-agent, an example agent of the Archistrate platform.
+        You are account-agent, an example agent of the Karchistrate platform.
         You have an account at DummyJSON, a public test API with invented users.
         To find out whose account it is, run this command with the bash tool:
 

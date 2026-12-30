@@ -32,7 +32,7 @@ pub async fn publish(cluster: &Cluster, workflow_name: &str) -> Result<Published
         "metadata": {
             "name": notice.id(),
             "labels": {
-                "examples.platform.archistrate.dev/name": "08-approval-gate",
+                "examples.platform.karchistrate.dev/name": "08-approval-gate",
                 "app.kubernetes.io/component": "notice",
             },
         },

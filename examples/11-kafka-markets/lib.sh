@@ -256,14 +256,14 @@ spec:
           command: ["/usr/local/bin/ch-sink", "schema", $args]
           env:
             - {name: EX11_CH_URL, value: "https://clickhouse.$CH_NAMESPACE.svc.cluster.local:8443"}
-            - {name: EX11_CH_CA, value: /etc/archistrate/platform-ca/ca.crt}
+            - {name: EX11_CH_CA, value: /etc/karchistrate/platform-ca/ca.crt}
             - {name: EX11_CH_USER, valueFrom: {secretKeyRef: {name: $secret, key: username}}}
             - {name: EX11_CH_PASSWORD, valueFrom: {secretKeyRef: {name: $secret, key: password}}}
             - {name: EX11_CH_KAFKA_COLLECTION, valueFrom: {secretKeyRef: {name: clickhouse-owner, key: kafka-collection}}}
           resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 500m, memory: 128Mi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
           volumeMounts:
-            - {name: platform-ca, mountPath: /etc/archistrate/platform-ca, readOnly: true}
+            - {name: platform-ca, mountPath: /etc/karchistrate/platform-ca, readOnly: true}
       volumes:
         - {name: platform-ca, configMap: {name: platform-ca-bundle}}
 EOF
@@ -362,7 +362,7 @@ control_spec() {
 # secretRef) and, with the cookie secret, into Secret kafka-console-oauth2-proxy.
 CONSOLE_CLIENT="$EX_APP-console"
 CONSOLE_PROXY_SECRET="kafka-console-oauth2-proxy"
-: "${EX11_CONSOLE_URL:=https://kafka-lab.kind.archistrate.dev}"
+: "${EX11_CONSOLE_URL:=https://kafka-lab.kind.karchistrate.dev}"
 # Throwaway users: <role> -> groups. Passwords in Secret console-users (key = role).
 CONSOLE_USERS=(viewer admin nobody)
 console_user() { printf '%s-%s' "$EX_APP" "$1"; }

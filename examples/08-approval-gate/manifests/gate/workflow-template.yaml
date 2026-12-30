@@ -2,7 +2,7 @@
 # publish-notice: tell the approvers, wait for one of them, then publish the notice.
 #
 # The caller sets the two parameters and nothing else; the platform's admission policy
-# (archistrate-platform, argo-workflows tier, manifests/approval-gates.yaml) enforces it
+# (karchistrate-platform, argo-workflows tier, manifests/approval-gates.yaml) enforces it
 # for every Workflow in this namespace.
 #
 # How the decision works:
@@ -36,7 +36,7 @@ spec:
   # So teardown.sh and the leftover check find the workflows.
   workflowMetadata:
     labels:
-      examples.platform.archistrate.dev/name: 08-approval-gate
+      examples.platform.karchistrate.dev/name: 08-approval-gate
   securityContext:
     runAsNonRoot: true
     runAsUser: 65532
@@ -68,7 +68,7 @@ spec:
         env:
           - {name: GATE_NAMESPACE, value: ex-08-approval-gate-workflows}
           - {name: GATE_WORKFLOW, value: "{{workflow.name}}"}
-          - {name: GATE_ARGO_UI, value: https://workflows.argo.kind.archistrate.dev/argo-workflows}
+          - {name: GATE_ARGO_UI, value: https://workflows.argo.kind.karchistrate.dev/argo-workflows}
           # Text only. Keep it equal to the duration of `approval`.
           - {name: GATE_ANSWER_WITHIN, value: 30 minutes}
           - name: GATE_NTFY_TOPIC_URL

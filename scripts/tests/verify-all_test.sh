@@ -14,7 +14,7 @@ unset EX_REVISION EX_LOCK_HOLDER EX_QUICK
 mkdir -p "$TMP/bin" "$TMP/repo/scripts/suites" "$TMP/repo/examples" "$TMP/platform"
 printf '#!/bin/sh\nexec python3 "%s/fake_kubectl.py" "$@"\n' "$TESTS" >"$TMP/bin/kubectl"
 chmod +x "$TMP/bin/kubectl"
-export PATH="$TMP/bin:$PATH" ARCHISTRATE_PLATFORM_DIR="$TMP/platform" SETTLE=0 SNAPSHOT_PAUSE=0
+export PATH="$TMP/bin:$PATH" KARCHISTRATE_PLATFORM_DIR="$TMP/platform" SETTLE=0 SNAPSHOT_PAUSE=0
 cp "$REPO"/scripts/{verify-all,cluster-lock}.sh "$TMP/repo/scripts/"
 cp -R "$REPO/examples/_lib" "$TMP/repo/examples/"
 stand_in() { # <suite> <script> <file>

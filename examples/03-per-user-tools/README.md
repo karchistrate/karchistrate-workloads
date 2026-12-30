@@ -4,7 +4,7 @@ Two people ask the same agent the same question. Alice gets an answer from the t
 access. The agent makes no such decision. It forwards the token of whoever is asking, and agentgateway decides what that
 user may do.
 
-**Proves** (platform [IDENTITIES.md §7.6](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/IDENTITIES.md),
+**Proves** (platform [IDENTITIES.md §7.6](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md),
 Pattern A):
 
 | Where | What it checks | `verify.sh` shows |

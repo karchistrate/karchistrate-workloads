@@ -271,7 +271,7 @@ xp_brokers_begin() {
   [[ -z "$cordoned" ]] || ex_die "$cordoned is cordoned already: experiments/restore-brokers.sh undoes what an interrupted experiment left."
   xp_kafka_cr_ready || ex_die "the Kafka CR isn't Ready: kubectl -n $XP_BK_NS get kafka."
   [[ -z "$(bk get kafka "$EX_KAFKA_CLUSTER" -o jsonpath='{.spec.cruiseControl}')" ]] \
-    || ex_die "Cruise Control is on: switch it off first (archistrate-platform: scripts/kafka/cruise-control.sh off)."
+    || ex_die "Cruise Control is on: switch it off first (karchistrate-platform: scripts/kafka/cruise-control.sh off)."
   xp_brokers_until 30 "$XP_BK_WHOLE" || ex_die "the brokers aren't healthy, so breaking one would prove nothing."
   groups="$(xp_tenant_groups)" || ex_die "listing the consumer groups failed."
   xp_value tenants_before "$groups"

@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-02-mcp-actor-jwt
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 02-mcp-actor-jwt
+      examples.platform.karchistrate.dev/name: 02-mcp-actor-jwt
     includeTemplates: true
 resources:
   - notes-mcp.yaml

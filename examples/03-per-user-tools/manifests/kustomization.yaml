@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: ex-03-per-user-tools
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 03-per-user-tools
+      examples.platform.karchistrate.dev/name: 03-per-user-tools
     includeTemplates: true
 resources:
   - team-notes.yaml

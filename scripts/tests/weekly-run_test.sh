@@ -19,7 +19,7 @@ stub "$TMP/bin/kubectl" 'case "$*" in
   *readyz*) [[ ! -e "$STATE/cluster-down" ]] ;;
   "config view"*) echo https://192.0.2.7:6443 ;;
   *"get lease"*) cat "$STATE/lease" 2>/dev/null || true ;;
-  *"get application "*) [[ ! -e "$STATE/pinned" ]] || echo "{\"metadata\": {\"annotations\": {\"platform.archistrate.dev/live-verify\": \"abc\"}}}" ;;
+  *"get application "*) [[ ! -e "$STATE/pinned" ]] || echo "{\"metadata\": {\"annotations\": {\"platform.karchistrate.dev/live-verify\": \"abc\"}}}" ;;
 esac'
 stub "$TMP/bin/getent" '[[ "$2" == 192.0.2.7 || ! -e "$STATE/other-cluster" ]] && echo "192.0.2.7 STREAM" || echo "127.0.0.1 STREAM"'
 export PATH="$TMP/bin:$PATH"
@@ -44,8 +44,8 @@ git_quiet() { git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=f
 for repo in work platform; do
   (cd "$TMP/$repo" && git_quiet init && git_quiet add -A && git_quiet commit -m one)
 done
-git_quiet clone "$TMP/work" "$WEEKLY_DIR/archistrate-workloads"
-git_quiet clone "$TMP/platform" "$WEEKLY_DIR/archistrate-platform"
+git_quiet clone "$TMP/work" "$WEEKLY_DIR/karchistrate-workloads"
+git_quiet clone "$TMP/platform" "$WEEKLY_DIR/karchistrate-platform"
 
 fail() { echo "  FAIL $1" >&2; cat "$TMP/output" >&2; [[ ! -f "$STATE/posted" ]] || cat "$STATE/posted" >&2; exit 1; }
 suites() { # <suite json>...: the result of the stand-in verify-all.sh

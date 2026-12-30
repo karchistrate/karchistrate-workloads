@@ -73,10 +73,10 @@ flowchart LR
     INT[internal listener :9096<br/>TLS, OAUTHBEARER + PLAIN]
     T[(ex11.markets.*<br/>ex11.lab.*)]
   end
-  KC[Keycloak<br/>iam.kind.archistrate.dev]
+  KC[Keycloak<br/>iam.kind.karchistrate.dev]
   S3[(RustFS bucket<br/>ex-11-kafka-markets)]
   ICE[(Polaris catalog lakehouse<br/>namespace ex11_markets)]
-  GW[kgateway<br/>kafka-lab.kind.archistrate.dev]
+  GW[kgateway<br/>kafka-lab.kind.karchistrate.dev]
   GEN & CON & SINK & AUD & LAB & LCON & CHS -- OAUTHBEARER --> INT
   SPK -- OAuth over PLAIN --> INT
   INT --- T
@@ -93,14 +93,14 @@ flowchart LR
 
 * **Network path.** In-cluster clients use the `internal` listener (`kafka-kafka-bootstrap.kafka.svc:9096`). Its
   Strimzi-generated NetworkPolicy gains the example namespace (platform PR P2). The workstation uses the `oauth`
-  listener through kgateway (SNI `kafka-oauth*.kind.archistrate.dev:9095`), as `oauth-smoke-test.sh` does.
+  listener through kgateway (SNI `kafka-oauth*.kind.karchistrate.dev:9095`), as `oauth-smoke-test.sh` does.
 * **TLS trust.** Brokers present Strimzi cluster-CA certificates. An ExternalSecret copies `kafka-cluster-ca-cert`
   (`ca.crt` for librdkafka, `ca.p12` + password for Spark) into the namespace through a SecretStore and the
   `external-secrets-kafka-ca` ServiceAccount (the Spark tier's pattern). The token endpoint
-  `https://iam.kind.archistrate.dev` resolves in-cluster through the CoreDNS rewrite. Its certificate is trusted
+  `https://iam.kind.karchistrate.dev` resolves in-cluster through the CoreDNS rewrite. Its certificate is trusted
   through the `kind-gateway-ca` ConfigMap, which trust-manager puts in every namespace except `argocd`
   (librdkafka `https.ca.location`; `SSL_CERT_DIR` for the BFF's HTTP client).
-* **Why OAUTHBEARER needs that URL.** Both OAuth listeners pin `iss=https://iam.kind.archistrate.dev/realms/platform`.
+* **Why OAUTHBEARER needs that URL.** Both OAuth listeners pin `iss=https://iam.kind.karchistrate.dev/realms/platform`.
   Tokens fetched from the in-cluster `keycloak-service:8080` carry `http://…:8080` and would be rejected. PLAIN
   avoids this because the broker fetches the token itself and skips the issuer check (AUTH.md §4.1, §4.7).
 
@@ -267,7 +267,7 @@ broker never recompresses; other codecs are recompressed, which protects the dis
   * `ce_specversion=1.0`;
   * `ce_id` = `event_id`;
   * `ce_source=/ex-11-kafka-markets/market-sim/<producer_id>`;
-  * `ce_type=dev.archistrate.ex11.markets.trade.v1`;
+  * `ce_type=dev.karchistrate.ex11.markets.trade.v1`;
   * `ce_time` = `event_time`;
   * `ce_dataschema` (repository path);
   * `content-type=application/json`.
@@ -329,7 +329,7 @@ committed. Every ACL is literal or prefixed on `ex11.`; none uses `*`. Every com
 
 ### 4.2 Console users (D54)
 
-* **Edge.** oauth2-proxy (platform-mirrored image) runs in the namespace behind `kafka-lab.kind.archistrate.dev`.
+* **Edge.** oauth2-proxy (platform-mirrored image) runs in the namespace behind `kafka-lab.kind.karchistrate.dev`.
   Client `ex-11-kafka-markets-console`: STANDARD flow, PKCE, scope `openid profile email microprofile-jwt`.
   `allowed_groups` = `kafka-viewer`, `kafka-admin` (realm roles in the `groups` claim). `cookie_refresh` 4m.
   `pass_access_token`, so the BFF receives the access token.
@@ -1165,7 +1165,7 @@ K.6b, P10 before K.7b.
 
 | # | Step | Files (platform) | Change | Why |
 |---|---|---|---|---|
-| P1 | K.1 | `environments/kind/spark/manifests/prereq/namespaces.yaml`, `spark/operator-values.yaml` | Create namespace `ex-11-kafka-markets` (label `platform.archistrate.dev/trust-bundle: "true"` for the RustFS CA); add it to `workloadResources.namespaces.data` | The Spark chart renders the `spark` ServiceAccount + RoleBinding into it, so it must always exist (the ADR 0008 pattern). `deploy.sh` adds only Argo CD's Role and never deletes it |
+| P1 | K.1 | `environments/kind/spark/manifests/prereq/namespaces.yaml`, `spark/operator-values.yaml` | Create namespace `ex-11-kafka-markets` (label `platform.karchistrate.dev/trust-bundle: "true"` for the RustFS CA); add it to `workloadResources.namespaces.data` | The Spark chart renders the `spark` ServiceAccount + RoleBinding into it, so it must always exist (the ADR 0008 pattern). `deploy.sh` adds only Argo CD's Role and never deletes it |
 | P2 | K.1 | `kafka/manifests/cluster/kafka-cluster.yaml`, `kafka-ca-readers.yaml` | `internal` listener `networkPolicyPeers`: the example namespace (all pods). `kafka-cluster-ca-reader` RoleBinding: `ex-11-kafka-markets/external-secrets-kafka-ca` | The only in-cluster listener admits named namespaces; clients need the cluster CA. Expect a NetworkPolicy update only; confirm that the brokers don't roll |
 | P3 | K.1 | `rustfs/manifests/networking.yaml`, `rustfs/manifests/prereq/web-identity.yaml` | S3 allow-list: the example namespace. Opt-ins: `ex-11-kafka-markets_lake-sink`, `_spark`, `_kafka-console` | Cluster-side, Argo-managed with `selfHeal`, so `deploy.sh` can't patch them. Buckets and policies stay imperative (`grants.txt` is additive-only, but teardown must delete) |
 | P4 | K.1 | `environments/kind/bootstrap/values.yaml` (`examples` project), then `helm upgrade argocd` | Whitelist `apps/StatefulSet`, `external-secrets.io/SecretStore`, `monitoring.coreos.com/PodMonitor` | Static membership needs stable ids; the CA copy needs a SecretStore; the auditor and sink export metrics. RBAC stays outside the project (`00-smoke`'s negative check keeps passing) |

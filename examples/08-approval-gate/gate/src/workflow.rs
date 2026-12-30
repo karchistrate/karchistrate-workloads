@@ -7,7 +7,7 @@ use crate::request::Notice;
 /// The WorkflowTemplate (manifests/gate/workflow-template.yaml). No caller chooses it.
 pub const TEMPLATE: &str = "publish-notice";
 /// Who asked: the verified `sub` of the agent's token.
-pub const REQUESTED_BY: &str = "examples.platform.archistrate.dev/requested-by";
+pub const REQUESTED_BY: &str = "examples.platform.karchistrate.dev/requested-by";
 
 /// Its suspend and publish steps, by the name of their template.
 const APPROVAL: &str = "approval";

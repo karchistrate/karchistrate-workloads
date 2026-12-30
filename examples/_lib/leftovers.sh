@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # ex_leftovers: prove teardown is complete. Lists every listable resource type,
 # cluster-wide, with the example's label selector
-# (examples.platform.archistrate.dev/name=<NN-name>) and fails if anything is
+# (examples.platform.karchistrate.dev/name=<NN-name>) and fails if anything is
 # left. An example with state outside Kubernetes (Keycloak roles, registry
 # entries) defines ex_extra_leftovers, which prints one line per leftover.
 # ---------------------------------------------------------------------------

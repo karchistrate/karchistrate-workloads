@@ -38,7 +38,7 @@ echo 'check "bob is refused with $CODE" x' >"$TMP/work/examples/04-registry/veri
 stub "$TMP/work/scripts/verify-all.sh" 'root="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "$1" == --list ]]; then cat "$root/scripts/suites.txt"; exit; fi
 echo suites >>"$FAKE/log"
-echo "${*:3} from=$(basename "$(dirname "$root")") platform=$(basename "$(dirname "$ARCHISTRATE_PLATFORM_DIR")")" >>"$FAKE/verify"
+echo "${*:3} from=$(basename "$(dirname "$root")") platform=$(basename "$(dirname "$KARCHISTRATE_PLATFORM_DIR")")" >>"$FAKE/verify"
 trap "echo torn-down >>\"$FAKE/log\"; exit 130" TERM
 while [[ -e "$FAKE/hang" ]]; do touch "$FAKE/running"; sleep 0.1; done
 mkdir -p "$2"; cp "$FAKE/result" "$2/result.json"; exit "$(cat "$FAKE/rc")"'
@@ -56,7 +56,7 @@ appset jaeger 6 kind-jaeger; appset polaris 3 kind-polaris kind-polaris-db
 write infrastructure/environments/kind/polaris/kind-polaris-db/db-values.yaml 'size: 1'
 write infrastructure/environments/kind/polaris/values.yaml 'tag: "1"'
 for repo in work platform; do (cd "$TMP/$repo" && g init && g add -A && g commit -m one); done
-g clone "$TMP/work" "$LIVE_DIR/archistrate-workloads"; g clone "$TMP/platform" "$LIVE_DIR/archistrate-platform"
+g clone "$TMP/work" "$LIVE_DIR/karchistrate-workloads"; g clone "$TMP/platform" "$LIVE_DIR/karchistrate-platform"
 # branch <name> <command>...: a branch of the platform with one commit. Sets COMMIT.
 branch() {
   BRANCH="$1"; shift
@@ -78,8 +78,8 @@ fresh() {
 comment() {
   local now; now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   jq -n --arg repo "$1" --arg body "$2" --argjson user "${3:-42}" --arg now "$now" --arg edited "${4:-$now}" \
-    '[{id: 9, user: {id: $user}, created_at: $now, updated_at: $edited, $body, issue_url: "https://api.github.com/repos/us/\($repo)/issues/7"}]' >"$FAKE/comments-archistrate-$1"
-  pull "us/archistrate-$1" "$COMMIT"
+    '[{id: 9, user: {id: $user}, created_at: $now, updated_at: $edited, $body, issue_url: "https://api.github.com/repos/us/\($repo)/issues/7"}]' >"$FAKE/comments-karchistrate-$1"
+  pull "us/karchistrate-$1" "$COMMIT"
 }
 pull() { jq -n --arg from "$1" --arg sha "$2" --arg ref "$BRANCH" '{state: "open", head: {repo: {full_name: $from}, $sha, $ref}}' >"$FAKE/pull-7"; }
 request() { fresh; comment platform "/live-verify $COMMIT"; }
@@ -137,9 +137,9 @@ fresh; comment platform "/live-verify $COMMIT" 43; ignored "somebody else's comm
 fresh; comment platform "/live-verify $COMMIT" 42 2030-01-01T00:00:00Z; ignored "so is an edited one"
 fresh; comment platform $'please\n'"/live-verify $COMMIT"; ignored "and one with other words"
 fresh; comment platform "/live-verify ${COMMIT:0:12}"; ignored "and one without the full commit"
-request; pull "stranger/archistrate-platform" "$COMMIT"; ignored "a fork is ignored"
-request; pull "us/archistrate-platform" "${COMMIT//[0-9]/0}"; ignored "a commit that isn't the head of the pull request is ignored"
-request; BRANCH=main pull "us/archistrate-platform" "$COMMIT"; ignored "and one that this branch of our repo doesn't have, whatever GitHub says"
+request; pull "stranger/karchistrate-platform" "$COMMIT"; ignored "a fork is ignored"
+request; pull "us/karchistrate-platform" "${COMMIT//[0-9]/0}"; ignored "a commit that isn't the head of the pull request is ignored"
+request; BRANCH=main pull "us/karchistrate-platform" "$COMMIT"; ignored "and one that this branch of our repo doesn't have, whatever GitHub says"
 
 request; echo 1 >"$FAKE/ci"
 expect "while CI runs it waits" 75 ""

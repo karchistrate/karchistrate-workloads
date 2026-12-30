@@ -5,7 +5,7 @@ It signs in with a token it doesn't have: it sends the word `placeholder`, and S
 with the real token on the way out. A confused or hijacked agent can't leak the token, because it never gets it.
 
 **Proves** (platform
-[IDENTITIES.md §7.4](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/IDENTITIES.md),
+[IDENTITIES.md §7.4](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md),
 layer 2 and "Running scripts inside the agent"):
 
 | Claim | Enforced by | `verify.sh` shows |

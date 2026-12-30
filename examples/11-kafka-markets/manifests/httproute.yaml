@@ -1,4 +1,4 @@
-# https://kafka-lab.kind.archistrate.dev -> oauth2-proxy (shared kgateway; the
+# https://kafka-lab.kind.karchistrate.dev -> oauth2-proxy (shared kgateway; the
 # hostname is in the platform's KIND_HOSTNAMES, platform P6). Plain HTTP redirects.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -8,11 +8,11 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: archistrate-gateway
+      name: platform-gateway
       namespace: kgateway-system
       sectionName: https
   hostnames:
-    - kafka-lab.kind.archistrate.dev
+    - kafka-lab.kind.karchistrate.dev
   rules:
     # Live tails (Server-Sent Events) last up to 15 minutes, the BFF's cap. Envoy's
     # default route timeout (15 s) would cut them; the longer prefix wins over `/`.
@@ -40,11 +40,11 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: archistrate-gateway
+      name: platform-gateway
       namespace: kgateway-system
       sectionName: http
   hostnames:
-    - kafka-lab.kind.archistrate.dev
+    - kafka-lab.kind.karchistrate.dev
   rules:
     # Explicit default match: the CRD defaults it when omitted (a permanent Argo CD diff).
     - matches:

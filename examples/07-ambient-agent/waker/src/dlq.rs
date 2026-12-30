@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::event::Record;
 
-pub const DEAD_LETTER_TYPE: &str = "dev.archistrate.ex07.alert.dead-letter.v1";
+pub const DEAD_LETTER_TYPE: &str = "dev.karchistrate.ex07.alert.dead-letter.v1";
 const SOURCE: &str = "/ex-07-ambient-agent/waker";
 
 #[derive(Debug, Clone, PartialEq)]

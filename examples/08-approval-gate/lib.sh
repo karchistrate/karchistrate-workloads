@@ -33,7 +33,7 @@ GATEWAY_HOST="agentgateway.agentgateway.svc.cluster.local"
 GATEWAY_URL="http://$GATEWAY_HOST:8080/mcp/actors/ex-08-approvals"
 SERVER_URL="http://$SERVER.$GATE_NAMESPACE.svc.cluster.local:8080/mcp"
 # The Argo Workflows UI and API, with its base path.
-: "${ARGO_UI:=https://workflows.argo.kind.archistrate.dev/argo-workflows}"
+: "${ARGO_UI:=https://workflows.argo.kind.karchistrate.dev/argo-workflows}"
 # curl 8.24.0 (amd64 + arm64): the probe actors.
 CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 

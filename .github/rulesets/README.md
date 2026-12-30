@@ -13,10 +13,10 @@ own PR. This is the same ruleset as the platform's.
 ## Apply
 
 ```bash
-gh api -X POST repos/archistrate/archistrate-workloads/rulesets --input .github/rulesets/main.json
+gh api -X POST repos/karchistrate/karchistrate-workloads/rulesets --input .github/rulesets/main.json
 # update: find the id, then PUT
-gh api repos/archistrate/archistrate-workloads/rulesets --jq '.[] | "\(.id) \(.name)"'
-gh api -X PUT repos/archistrate/archistrate-workloads/rulesets/<id> --input .github/rulesets/main.json
+gh api repos/karchistrate/karchistrate-workloads/rulesets --jq '.[] | "\(.id) \(.name)"'
+gh api -X PUT repos/karchistrate/karchistrate-workloads/rulesets/<id> --input .github/rulesets/main.json
 ```
 
 Apply the ruleset only after `ci.yml` has run once, so GitHub knows the `ci-ok` check.

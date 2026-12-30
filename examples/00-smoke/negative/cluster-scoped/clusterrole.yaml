@@ -5,5 +5,5 @@ kind: ClusterRole
 metadata:
   name: ex-00-smoke-forbidden
   labels:
-    examples.platform.archistrate.dev/name: 00-smoke
+    examples.platform.karchistrate.dev/name: 00-smoke
 rules: []

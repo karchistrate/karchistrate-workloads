@@ -28,7 +28,7 @@ mentions "the agent entry names the Agent of example 02" "$(entry Agent .spec.de
 same "the agent entry references the MCP server entry" \
   "$(entry Agent '.spec.mcpServers[0].name')" "$(entry MCPServer .metadata.name)"
 same "every entry carries this example's label" \
-  "$(yq -N -r '.metadata.labels["examples.platform.archistrate.dev/name"]' "$ENTRIES" | sort -u)" 04-registry
+  "$(yq -N -r '.metadata.labels["examples.platform.karchistrate.dev/name"]' "$ENTRIES" | sort -u)" 04-registry
 
 while read -r _ name; do
   ! grep -qF "$name" "$AGENT" || { echo "  FAIL $AGENT names entry $name, so an answer proves no lookup" >&2; exit 1; }

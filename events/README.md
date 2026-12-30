@@ -3,8 +3,8 @@
 CloudEvents contracts:
 
 ```
-events/schemas/archistrate.dev/<type>.v1.json   # data schemas
-events/topics/archistrate.dev.yaml              # KafkaTopic/KafkaUser claims
+events/schemas/karchistrate.dev/<type>.v1.json   # data schemas
+events/topics/karchistrate.dev.yaml              # KafkaTopic/KafkaUser claims
 ```
 
 Empty until Phase 4.

@@ -61,7 +61,7 @@ def applications():
 if words.startswith("get --raw /readyz"):
     pass
 elif words.startswith("config current-context"):
-    print("kind-archistrate")
+    print("kind-karchistrate")
 elif words.startswith("config view"):
     print("https://192.0.2.7:6443")
 elif words.startswith("get nodes"):

@@ -9,7 +9,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   partitions: 3
   replicas: 3
@@ -27,7 +27,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   partitions: 1
   replicas: 3
@@ -46,7 +46,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   authorization:
     type: simple
@@ -64,7 +64,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   authorization:
     type: simple
@@ -80,7 +80,7 @@ metadata:
   namespace: kafka
   labels:
     strimzi.io/cluster: kafka
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   authorization:
     type: simple

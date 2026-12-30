@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/quote.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/quote.v1.json",
   "title": "ex11 quote v1",
   "description": "Top-of-book quote (topic ex11.markets.quotes.v1, key security_id). The mid is the simulated price. Consumers ignore unknown fields.",
   "type": "object",

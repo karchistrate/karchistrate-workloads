@@ -10,7 +10,7 @@ that project refuses what examples must never do. It is the base for every other
 flowchart LR
   you[deploy.sh<br/>admin kubeconfig] -->|kubectl apply prereq/| ns[Namespace ex-00-smoke<br/>Role/RoleBinding for Argo CD]
   you -->|Application ex-00-smoke<br/>project examples| argo[Argo CD]
-  argo -->|git: examples/00-smoke/manifests| repo[(archistrate-workloads)]
+  argo -->|git: examples/00-smoke/manifests| repo[(karchistrate-workloads)]
   argo -->|sync| cm[ConfigMap smoke]
   argo -.->|refused by the AppProject| neg[other namespaces<br/>ClusterRole<br/>Role]
 ```
@@ -26,7 +26,7 @@ examples/00-smoke/teardown.sh
 ## Expected `verify.sh` output
 
 ```text
-==> Target: kind context 'kind-archistrate' (KUBECONFIG=/home/you/.kube/config_kind)
+==> Target: kind context 'kind-karchistrate' (KUBECONFIG=/home/you/.kube/config_kind)
 ==> Positive checks
   ok   Application ex-00-smoke is Synced/Healthy in project examples
   ok   ConfigMap ex-00-smoke/smoke has the message from Git

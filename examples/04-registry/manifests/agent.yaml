@@ -35,14 +35,14 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 04-registry: finds registered agents and MCP
+        karchistrate-workloads example 04-registry: finds registered agents and MCP
         servers in the platform's Agent Registry.
       modelConfig:
         name: shared-openai
         namespace: kagent
       # No entry is named here: the agent can only learn about them from the registry.
       systemPrompt: |
-        You are catalog-agent, an example agent of the Archistrate platform.
+        You are catalog-agent, an example agent of the Karchistrate platform.
         You help people find agents and MCP servers in the platform's Agent Registry.
         Always look in the registry before you answer. list_servers and list_agents
         return whole entries. Their search argument matches entry names only, so list

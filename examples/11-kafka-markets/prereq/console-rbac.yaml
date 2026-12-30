@@ -14,7 +14,7 @@ metadata:
   name: ex-11-kafka-markets-console-read
   namespace: kafka
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 rules:
   - apiGroups: ["kafka.strimzi.io"]
     resources: ["kafkatopics", "kafkausers", "kafkas", "kafkanodepools"]
@@ -26,7 +26,7 @@ metadata:
   name: ex-11-kafka-markets-console-read
   namespace: kafka
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -42,7 +42,7 @@ metadata:
   name: ex-11-kafka-markets-console-spark
   namespace: ex-11-kafka-markets
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 rules:
   - apiGroups: ["spark.apache.org"]
     resources: ["sparkapplications"]
@@ -60,7 +60,7 @@ metadata:
   name: ex-11-kafka-markets-console-spark
   namespace: ex-11-kafka-markets
   labels:
-    examples.platform.archistrate.dev/name: 11-kafka-markets
+    examples.platform.karchistrate.dev/name: 11-kafka-markets
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

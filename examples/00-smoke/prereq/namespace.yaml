@@ -6,7 +6,7 @@ kind: Namespace
 metadata:
   name: ex-00-smoke
   labels:
-    examples.platform.archistrate.dev/name: 00-smoke
+    examples.platform.karchistrate.dev/name: 00-smoke
 ---
 # Only the kinds this example syncs (the AppProject whitelist is the outer limit).
 apiVersion: rbac.authorization.k8s.io/v1
@@ -15,7 +15,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-00-smoke
   labels:
-    examples.platform.archistrate.dev/name: 00-smoke
+    examples.platform.karchistrate.dev/name: 00-smoke
 rules:
   - apiGroups: [""]
     resources: ["configmaps"]
@@ -27,7 +27,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-00-smoke
   labels:
-    examples.platform.archistrate.dev/name: 00-smoke
+    examples.platform.karchistrate.dev/name: 00-smoke
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

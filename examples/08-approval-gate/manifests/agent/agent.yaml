@@ -34,13 +34,13 @@ spec:
   template:
     inline:
       description: >-
-        archistrate-workloads example 08-approval-gate: proposes a notice; a person
+        karchistrate-workloads example 08-approval-gate: proposes a notice; a person
         approves or rejects it, and a workflow publishes it.
       modelConfig:
         name: shared-openai
         namespace: kagent
       systemPrompt: |
-        You are notice-agent, an example agent of the Archistrate platform.
+        You are notice-agent, an example agent of the Karchistrate platform.
         You help people publish short notices. You can't publish: request_notice asks a
         person to decide.
         Call request_notice once per notice, with a one-line title and a one-line text.

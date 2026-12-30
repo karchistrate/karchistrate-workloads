@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/archistrate/archistrate-workloads/blob/main/examples/11-kafka-markets/schemas/lab-event.v1.json",
+  "$id": "https://github.com/karchistrate/karchistrate-workloads/blob/main/examples/11-kafka-markets/schemas/lab-event.v1.json",
   "title": "ex11 lab timeline event v1",
   "description": "One entry of the lab timeline (topic ex11.lab.events.v1, key <component>/<instance>): starts, stops, crashes, spec changes, day boundaries, rebalances, commits, processed offset ranges, producer errors and run progress. Experiments read it as evidence. Consumers ignore unknown fields and kinds.",
   "type": "object",

@@ -5,7 +5,7 @@ kind: Kustomization
 namespace: ex-04-registry
 labels:
   - pairs:
-      examples.platform.archistrate.dev/name: 04-registry
+      examples.platform.karchistrate.dev/name: 04-registry
     includeTemplates: true
 resources:
   - runtime.yaml

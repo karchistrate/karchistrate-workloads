@@ -60,8 +60,8 @@ spec:
             - {name: EX11_KAFKA_BOOTSTRAP, value: "kafka-kafka-bootstrap.kafka.svc:9096"}
             - {name: EX11_KAFKA_CA, value: /etc/ex11/kafka-ca/ca.crt}
             - name: EX11_OIDC_TOKEN_ENDPOINT
-              value: https://iam.kind.archistrate.dev/realms/platform/protocol/openid-connect/token
-            - {name: EX11_HTTPS_EXTRA_CA, value: /etc/archistrate/gateway-ca/ca.crt}
+              value: https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token
+            - {name: EX11_HTTPS_EXTRA_CA, value: /etc/karchistrate/gateway-ca/ca.crt}
             - name: EX11_OIDC_CLIENT_ID
               valueFrom: {secretKeyRef: {name: kafka-client-lake-sink, key: client-id}}
             - name: EX11_OIDC_CLIENT_SECRET
@@ -88,7 +88,7 @@ spec:
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
             - {name: kafka-ca, mountPath: /etc/ex11/kafka-ca, readOnly: true}
-            - {name: gateway-ca, mountPath: /etc/archistrate/gateway-ca, readOnly: true}
+            - {name: gateway-ca, mountPath: /etc/karchistrate/gateway-ca, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
         - {name: kafka-ca, secret: {secretName: kafka-cluster-ca}}

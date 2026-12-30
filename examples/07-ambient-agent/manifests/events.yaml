@@ -43,7 +43,7 @@ spec:
       maxAge: 24h
     metadata:
       labels:
-        examples.platform.archistrate.dev/name: 07-ambient-agent
+        examples.platform.karchistrate.dev/name: 07-ambient-agent
     containerTemplate:
       resources:
         requests: {cpu: 20m, memory: 32Mi}
@@ -79,7 +79,7 @@ spec:
     serviceAccountName: alerts-sensor
     metadata:
       labels:
-        examples.platform.archistrate.dev/name: 07-ambient-agent
+        examples.platform.karchistrate.dev/name: 07-ambient-agent
     securityContext:
       runAsNonRoot: true
       runAsUser: 65532
@@ -219,7 +219,7 @@ spec:
     serviceAccountName: alerts-eventsource
     metadata:
       labels:
-        examples.platform.archistrate.dev/name: 07-ambient-agent
+        examples.platform.karchistrate.dev/name: 07-ambient-agent
     securityContext:
       runAsNonRoot: true
       runAsUser: 65532

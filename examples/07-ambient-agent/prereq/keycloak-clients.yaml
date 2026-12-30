@@ -8,7 +8,7 @@ metadata:
   name: ex-07-ambient-agent-events
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -27,7 +27,7 @@ metadata:
   name: ex-07-ambient-agent-waker
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   keycloakCRName: keycloak
   realm: platform
@@ -45,7 +45,7 @@ metadata:
   name: ex-07-ambient-agent-lab
   namespace: keycloak
   labels:
-    examples.platform.archistrate.dev/name: 07-ambient-agent
+    examples.platform.karchistrate.dev/name: 07-ambient-agent
 spec:
   keycloakCRName: keycloak
   realm: platform

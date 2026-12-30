@@ -65,7 +65,7 @@ post_issue() {
 report() { # <result.json>
   local text state=failed
   text="$(mktemp)"
-  python3 "$ROOT/scripts/weekly/report.py" "$1" "$ROOT" "$ARCHISTRATE_PLATFORM_DIR" >"$text" || { rm -f "$text"; return 1; }
+  python3 "$ROOT/scripts/weekly/report.py" "$1" "$ROOT" "$KARCHISTRATE_PLATFORM_DIR" >"$text" || { rm -f "$text"; return 1; }
   if [[ "$(jq -r .result "$1")" == passed ]]; then state=passed
   else printf '\nThe logs are on the machine that ran it. Later runs are in the comments.\n' >>"$text"; fi
   post_issue "$state" "$text" || { rm -f "$text"; return 1; }

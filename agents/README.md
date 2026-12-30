@@ -9,5 +9,5 @@ agents/<agent>/
   deploy/envs/{kind,dev,prod}/
 ```
 
-`charter.yaml` is a config document (`config.autonomous.archistrate.dev/v1alpha1`) compiled into Kubernetes objects,
+`charter.yaml` is a config document (`config.autonomous.karchistrate.dev/v1alpha1`) compiled into Kubernetes objects,
 not a CRD. Empty until Phase 2; see `examples/` for script-deployed agents meanwhile.

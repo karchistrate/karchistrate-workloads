@@ -5,7 +5,7 @@
 * **Roadmap step:** E.0 (platform plan)
 
 ## Context
-Platform [ADR 0007](https://github.com/archistrate/archistrate-platform/blob/main/docs/adr/0007-licensing.md) licensed
+Platform [ADR 0007](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/adr/0007-licensing.md) licensed
 the platform under Apache-2.0 and deferred this repository's license to its creation (Step E.0). The repository was
 private until 2026-12-24 (Step 0.8c), but the license of the first public commit stays attached to that code forever, so
 it is chosen now.

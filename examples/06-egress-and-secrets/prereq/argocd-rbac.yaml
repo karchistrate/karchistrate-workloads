@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-06-egress-and-secrets
   labels:
-    examples.platform.archistrate.dev/name: 06-egress-and-secrets
+    examples.platform.karchistrate.dev/name: 06-egress-and-secrets
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts"]
@@ -27,7 +27,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-06-egress-and-secrets
   labels:
-    examples.platform.archistrate.dev/name: 06-egress-and-secrets
+    examples.platform.karchistrate.dev/name: 06-egress-and-secrets
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

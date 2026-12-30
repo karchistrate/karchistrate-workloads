@@ -7,8 +7,8 @@ Teardown unpublishes them.
 What is published is [02-mcp-actor-jwt](../02-mcp-actor-jwt/): its server `notes-mcp` and its agent `notes-agent`
 ([registry/entries.yaml](registry/entries.yaml)). An entry is a description, so example 02 doesn't have to be running.
 
-**Proves** (platform [Agent Registry README §5 and §7](https://github.com/archistrate/archistrate-platform/blob/main/platforms/agentregistry/README.md)
-and [AUTH.md §4.5](https://github.com/archistrate/archistrate-platform/blob/main/infrastructure/AUTH.md)):
+**Proves** (platform [Agent Registry README §5 and §7](https://github.com/karchistrate/karchistrate-platform/blob/main/platforms/agentregistry/README.md)
+and [AUTH.md §4.5](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/AUTH.md)):
 
 | Who | Identity | May | May not |
 |---|---|---|---|
@@ -77,7 +77,7 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
   ok   Application ex-04-registry is Synced/Healthy in project examples
   ok   the Agent and its MCP server are tracked by ex-04-registry
 ==> The registry, read by ex-04-registry (agentregistry-user, not a publisher)
-  ok   the user signs in at https://agentregistry.kind.archistrate.dev
+  ok   the user signs in at https://agentregistry.kind.karchistrate.dev
     MCPServer ex-02-notes-mcp: 200
     Agent ex-02-notes-agent: 200
   ok   both entries are published as written in registry/entries.yaml

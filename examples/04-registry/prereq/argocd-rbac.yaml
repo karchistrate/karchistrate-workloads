@@ -9,7 +9,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-04-registry
   labels:
-    examples.platform.archistrate.dev/name: 04-registry
+    examples.platform.karchistrate.dev/name: 04-registry
 rules:
   - apiGroups: [""]
     resources: ["serviceaccounts"]
@@ -27,7 +27,7 @@ metadata:
   name: argocd-appcontroller-ns
   namespace: ex-04-registry
   labels:
-    examples.platform.archistrate.dev/name: 04-registry
+    examples.platform.karchistrate.dev/name: 04-registry
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
