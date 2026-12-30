@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 
+SETTINGS = "infrastructure/environments/kind/settings.yaml"  # platform docs/adr/0013
 HOW = ("pin", "data", "refuse", "clone", "hand", "none")
 # A changed line that moves a product to another version. An image can also stand behind any other key.
 VERSION = re.compile(r"^[-+]\s*(?:-\s*)?(?:(?:image|imageName|tag|version|metadataVersion|digest)\s*:|.*(?:@sha256:|\bghcr\.io/))")
@@ -56,6 +57,23 @@ def rule_of(path, rules):
     return None
 
 
+def upgrades(clone, base, commit, path):
+    """Whether an image or a version changes in this file. The same image, written with a setting, is no change."""
+    settings = {}
+    if git(clone, "ls-tree", "--name-only", commit, "--", SETTINGS):
+        settings = dict(re.findall(r"^\s+(\w+):[ \t]*[\"']?([^\s\"'#]+)", git(clone, "show", f"{commit}:{SETTINGS}"), re.MULTILINE))
+    diff = git(clone, "diff", "--unified=0", "--no-renames", base, commit, "--", f":(literal){path}")
+    diff = re.sub(r"\$\{settings\.(\w+)\}", lambda match: settings.get(match[1], match[0]), diff)
+    diff = re.sub(r"[ \t]+#.*|[\"' \t]", "", diff)
+    # Two lines are one image, wherever it is split.
+    diff = re.sub(r"^([-+])registry:(.+)\n\1repository:", r"\1image:\2/", diff, flags=re.MULTILINE)
+    versions = {"+": [], "-": []}
+    for line in diff.splitlines():
+        if not line.startswith(("+++", "---")) and VERSION.match(line):
+            versions[line[0]].append(line[1:])
+    return sorted(versions["+"]) != sorted(versions["-"])
+
+
 def plan(map_file, clone, base, commit, known):
     rules, groups = read_map(map_file, known)
     platform_suites = {re.sub("^[0-9][0-9]-", "", s): s for s in known}
@@ -71,8 +89,7 @@ def plan(map_file, clone, base, commit, known):
         elif how == "refuse":
             result["refused"].append(path)
         elif how == "data":
-            lines = git(clone, "diff", "--unified=0", "--no-renames", base, commit, "--", f":(literal){path}").splitlines()
-            if any(VERSION.match(line) for line in lines if not line.startswith(("+++", "---"))):
+            if upgrades(clone, base, commit, path):
                 result["refused"].append(path)
         # Something new under infrastructure/ is most likely deployed.
         if how in ("pin", "data") or (how == "unknown" and path.startswith("infrastructure/")):

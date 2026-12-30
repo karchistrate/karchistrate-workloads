@@ -36,14 +36,23 @@ def applications():
     root["status"] = {
         "sync": {"status": "OutOfSync" if paused else "Synced", "revision": "main-commit", "comparedTo": {"source": {"targetRevision": "main"}}},
         "health": {"status": "Healthy"}, "operationState": {"phase": "Succeeded"}}
+    # Back on main, it deletes what main doesn't have. Prune=confirm waits for a person, who never comes.
+    if not paused and any("Prune=confirm" in s["metadata"].get("annotations", {}).get("argocd.argoproj.io/sync-options", "")
+                          for name, s in data["sets"].items() if name not in mainsets):
+        root["status"]["operationState"] = {"phase": "Running", "message": "waiting for pruning confirmation"}
     yield root
+    # Such a root Application passes its commit on instead of its branch.
+    commit = any(p["name"] == "commit" for p in root["spec"]["source"].get("helm", {}).get("parameters", []))
     for appset in (data["sets"] if paused else mainsets).values():
         prune = appset["spec"]["template"]["spec"]["syncPolicy"]["automated"]["prune"]
         for element in appset["spec"]["generators"][0]["list"]["elements"]:
-            source = {"targetRevision": element["targetRevision"], "path": element["path"]}
+            # A platform with a chart for its ApplicationSets gives them the sources itself.
+            source = element.get("sources", [{"targetRevision": element.get("targetRevision"), "path": element["path"]}])[0]
             if element["name"] in data["live"]:
                 source["helm"] = {"valuesObject": data["live"][element["name"]], "valueFiles": ["$values/" + element["path"] + "/db-values.yaml"]}
-            pinned = element["targetRevision"] != "main"
+            pinned = source["targetRevision"] != "main"
+            if commit and not pinned:
+                source["targetRevision"] = "main-commit"
             doomed = pinned and not prune and (state / "dooms").exists()
             yield {
                 "metadata": {"name": element["name"], "labels": {"argocd.argoproj.io/environment": "kind"}},
@@ -55,7 +64,8 @@ def applications():
                     # The second is a hook, like the databases' ObjectStores: listed so before the pin too.
                     "resources": [{"kind": "Namespace", "name": "keep", "requiresPruning": doomed,
                                    "hook": doomed and "hook" in (state / "dooms").read_text()},
-                                  {"kind": "ObjectStore", "name": "backups", "requiresPruning": True, "hook": True}]}}
+                                  *([{"kind": "ObjectStore", "name": "backups", "requiresPruning": True, "hook": True}]
+                                    if appset["metadata"]["name"] in mainsets else [])]}}
 
 
 if words.startswith("get --raw /readyz"):
@@ -102,7 +112,10 @@ elif words.startswith("apply --server-side"):
         log(f"apply {new['metadata']['name']} prune={new['spec']['template']['spec']['syncPolicy']['automated']['prune']}")
         for element in new["spec"]["generators"][0]["list"]["elements"]:
             # What Argo CD does to a live setting when the source changes.
-            if element["targetRevision"] != "main" and data["live"].pop(element["name"], None):
+            live = data["live"].get(element["name"])
+            same = element["sources"][0].get("helm", {}).get("valuesObject") == live if "sources" in element else element["targetRevision"] == "main"
+            if live and not same:
+                del data["live"][element["name"]]
                 log(f"lost the setting of {element['name']}")
     save()
 elif words.startswith("apply -f -"):

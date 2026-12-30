@@ -173,6 +173,17 @@ says "docs need no suite and no cluster" "success live-verify Nothing here chang
 upgrade="error live-verify Not run: an upgrade of a product with data can't be undone. Back up, merge, then run its suites."
 says "a new chart of a product with data is refused" "$upgrade" write infrastructure/charts/polaris/Chart.yaml x; untouched
 says "and so is a new version in its values" "$upgrade" write infrastructure/environments/kind/polaris/values.yaml 'tag: "2"'; untouched
+images() { # <as one string> <registry> <repository> <tag>: a product with data that writes images both ways
+  write infrastructure/environments/kind/polaris/images.yaml "$(printf 'db: "%s/db:%s"\nproxy:\n  registry: "%s"\n  repository: "%s"\n  tag: "%s"' "$1" "$4" "$2" "$3" "$4")"
+}
+g -C "$TMP/platform" checkout main
+(cd "$TMP/platform"; write infrastructure/environments/kind/settings.yaml $'global:\n  settings:\n    registry: ghcr.io/org/images # of all'
+  images ghcr.io/org/images ghcr.io org/images/proxy 1; g add -A; g commit -m images)
+# shellcheck disable=SC2016  # the setting's name, not its value
+setting='${settings.registry}'
+says "but not the same image, written with a setting" "success live-verify 1 of 1 suites passed" images "$setting" "$setting" proxy 1; on_main
+says "a new version of it is" "$upgrade" images "$setting" "$setting" proxy 2; untouched
+says "and another image" "$upgrade" images "$setting" "$setting" other 1; untouched
 says "but not another setting" "success live-verify 1 of 1 suites passed" write infrastructure/environments/kind/polaris/other.yaml 'replicas: 2'; on_main
 partly="error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"
 says "a database stays on main, and what that leaves out is reported" "$partly" write infrastructure/environments/kind/polaris/kind-polaris-db/db-values.yaml 'size: 2'; on_main
@@ -185,7 +196,41 @@ says "a branch that removes an Application is refused" \
 branch old change 2; g commit --allow-empty -m newer; request
 expect "a branch without the newest main is refused" 0 "error live-verify Not run: the branch doesn't have the newest commit of main. Rebase it first."; untouched
 
+# --- a platform that renders its ApplicationSets (its docs/adr/0013) -------
+chart() {
+  mkdir -p "$CHART/templates" "$CHART/kind"; g mv "$SETS" "$CHART/kind/appsets"
+  printf 'apiVersion: v2\nname: environments\nversion: 0.1.0\n' >"$CHART/Chart.yaml"
+  printf 'global: {settings: {domain: default.example, new: yes, revision: main}}\n' >"$CHART/kind/settings.yaml"
+  cat >"$CHART/templates/sets.yaml" <<'END'
+{{- range $path, $_ := .Files.Glob (printf "%s/appsets/*.yaml" .Values.environment) }}
+{{- $set := $.Files.Get $path | fromYaml }}
+{{- $_ := set $set.metadata "labels" (dict "settings" (printf "%s %v" $.Values.settings.domain $.Values.settings.new)) }}
+{{- range (first $set.spec.generators).list.elements }}
+{{- $_ := unset (set . "sources" (list (dict "targetRevision" $.Values.settings.revision "path" .path))) "targetRevision" }}
+{{- end }}
+---
+{{ toJson $set }}
+{{- end }}
+END
+}
+settings_are() { [[ "$(jq -r '.sets["kind-jaeger"].metadata.labels.settings' "$FAKE/argocd.json")" == "$1" ]] || fail "the settings: $(jq -c .sets "$FAKE/argocd.json")"; }
+CHART=infrastructure/environments
+branch chart chart; request
+expect "its ApplicationSets are rendered with the commit's settings while Argo CD has none" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+settings_are "default.example yes"
+[[ "$(grep -c 'prune=True' "$FAKE/log")" == 2 ]] || fail "each tier once"
+request; jq '.root.spec.source.helm.valuesObject = {environment: "kind", settings: {domain: "live.example", revision: "main"}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
+expect "and with the installation's when it has" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+settings_are "live.example yes"
+request; jq '.root.spec.source.helm = {parameters: [{name: "commit", value: "$ARGOCD_APP_REVISION"}], valuesObject: {environment: "kind", settings: {domain: "live.example", revision: "main"}}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
+expect "and back on main means on its commit, if that is what the root passes on" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+
 # --- and always back to main ----------------------------------------------
+confirmed() { jq '.metadata.annotations["argocd.argoproj.io/sync-options"] = "Prune=confirm"' "$1" >"$TMP/set" && mv "$TMP/set" "$1"; }
+new_tier() { appset kafka 2 kind-kafka; confirmed "$SETS/kind-kafka.yaml"; confirmed "$SETS/kind-jaeger.yaml"; }
+branch new-tier new_tier; request
+expect "a new tier goes again without a person who confirms it" 0 "success live-verify 1 of 1 suites passed"; on_main
+[[ "$(jq -c '[.sets[].metadata | select(.annotations["argocd.argoproj.io/sync-options"]) | .name]' "$FAKE/argocd.json")" == '["kind-jaeger"]' ]] || fail "only of a new tier"
 branch bad change 3
 request; touch "$FAKE/dooms"
 expect "what would delete data stops before it does" 0 "error live-verify Not run: the branch deletes a volume, namespace, CRD, database or topic."; on_main

@@ -44,7 +44,7 @@ usage() { sed -n '/^# Usage:/,/^# Env/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; ex
 install_units() {
   local path units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" config="$HOME/.config/karchistrate" kubeconfig
   ex_require systemctl realpath
-  path="$(unit_path kubectl kubectl-ate jq yq git gh curl openssl docker ssh python3)"
+  path="$(unit_path kubectl kubectl-ate helm jq yq git gh curl openssl docker ssh python3)"
   # ~/.kube/config is a link that use-cluster.sh moves to another cluster.
   kubeconfig="$(realpath -e "${KUBECONFIG:-$HOME/.kube/config}")" || die2 "no kubeconfig."
   mkdir -p "$WEEKLY_DIR" "$units" "$config"
