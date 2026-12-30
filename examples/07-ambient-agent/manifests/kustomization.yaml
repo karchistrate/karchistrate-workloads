@@ -18,4 +18,4 @@ resources:
   - agent.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/07-ambient-agent/waker
-    digest: sha256:3b56ea73e6a1ec78c6fa3becbe6ca7b2345bc03b604526069c4632b4f8eae23a
+    digest: sha256:1a073df39ab4b7214cd54faee3a875865b6882d2eec86e15a424ce7e26fc72d6

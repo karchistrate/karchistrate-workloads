@@ -15,4 +15,4 @@ resources:
   - agent.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp
-    digest: sha256:57230abfd0941c53acb6784bca677969ce6008a497a0e7f254a491b113b03a1c
+    digest: sha256:15e7c7693d5b0f59647c3a2f18263266f957cbf02172f300734f61bfc00691e5
