@@ -211,6 +211,8 @@ settings_are "default.example yes"
 request; jq '.root.spec.source.helm.valuesObject = {environment: "kind", settings: {domain: "live.example", revision: "main"}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
 expect "and with the installation's when it has" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
 settings_are "live.example yes"
+request; jq '.root.spec.source.helm = {parameters: [{name: "commit", value: "$ARGOCD_APP_REVISION"}], valuesObject: {environment: "kind", settings: {domain: "live.example", revision: "main"}}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
+expect "and back on main means on its commit, if that is what the root passes on" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
 
 # --- and always back to main ----------------------------------------------
 branch bad change 3

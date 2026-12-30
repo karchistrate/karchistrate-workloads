@@ -17,7 +17,7 @@
 # auto-sync on again, and SYNC asks for a sync until all is back, because auto-sync can wait for
 # minutes before it heals again. unpin does that, or the Job in guard.yaml if we are gone.
 #
-# Some Applications stay on main: those with a setting that only the cluster has, because Argo CD
+# Some Applications stay as they are: those with a setting that only the cluster has, because Argo CD
 # drops it when their source changes. The databases of a platform from before its ADR 0013 have
 # one: where they archive their backups. Without it they would write to another place.
 # ---------------------------------------------------------------------------
@@ -117,7 +117,7 @@ _pin_apply() {
 _pin_state() {
   _pin_kubectl get applications -o json >"$PIN_DIR/now.json" || { echo "? no answer"; return 0; }
   jq -Rr --arg commit "$1" --argjson prune "$2" --slurpfile now "$PIN_DIR/now.json" --slurpfile kept "$PIN_DIR/kept.json" '
-    . as $name | (if $kept[0][$name] then "main" else $commit end) as $want
+    . as $name | ($kept[0][$name][0].targetRevision // $commit) as $want
     | ([$now[0].items[] | select(.metadata.name == $name)] | first) as $app
     | if $app == null or ([$app.status.sync.comparedTo.sources[]?.targetRevision] | (length == 0 or any(. != $want)))
          or $app.spec.syncPolicy.automated.prune != $prune then "\($name) compare"
@@ -182,11 +182,15 @@ unpin() {
   done
   ex_log "Argo CD goes back to main"
   while :; do
-    # Nothing on another commit, all healthy, and the root has compared itself with main since.
-    left="$(_pin_kubectl get applications -o json | tee "$PIN_DIR/after.json" | jq -r --arg root "$EX_ROOT_APP" '.items[]
-      | ((.metadata.labels["argocd.argoproj.io/environment"] != null or .metadata.name == $root)) as $ours
+    # Nothing on another commit, all healthy, and the root has compared itself with main since. Its
+    # Applications are then on main, or on the commit of main that it renders (platform docs/adr/0013).
+    left="$(_pin_kubectl get applications -o json | tee "$PIN_DIR/after.json" | jq -r --arg root "$EX_ROOT_APP" '
+      (.items[] | select(.metadata.name == $root)
+        | if any(.spec.source.helm.parameters[]?; .name == "commit") then .status.sync.revision else "main" end) as $main
+      | .items[]
+      | (if .metadata.name == $root then "main" elif .metadata.labels["argocd.argoproj.io/environment"] != null then $main else null end) as $want
       | select(.status.sync.status != "Synced" or .status.health.status != "Healthy" or .status.operationState.phase == "Running"
-          or ($ours and ([(.spec.sources // [.spec.source])[].targetRevision, (.status.sync.comparedTo.sources // [.status.sync.comparedTo.source])[].targetRevision] | any(. != "main"))))
+          or ($want != null and ([(.spec.sources // [.spec.source])[].targetRevision, (.status.sync.comparedTo.sources // [.status.sync.comparedTo.source])[].targetRevision] | any(. != $want))))
       | .metadata.name')" || left="? no answer"
     [[ -n "$left" ]] || break
     sync="$(jq -c --arg root "$EX_ROOT_APP" ".items[] | select(.metadata.name == \$root) | $SYNC" "$PIN_DIR/after.json" 2>/dev/null)" || sync=""

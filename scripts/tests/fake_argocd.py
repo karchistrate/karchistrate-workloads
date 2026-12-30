@@ -37,6 +37,8 @@ def applications():
         "sync": {"status": "OutOfSync" if paused else "Synced", "revision": "main-commit", "comparedTo": {"source": {"targetRevision": "main"}}},
         "health": {"status": "Healthy"}, "operationState": {"phase": "Succeeded"}}
     yield root
+    # Such a root Application passes its commit on instead of its branch.
+    commit = any(p["name"] == "commit" for p in root["spec"]["source"].get("helm", {}).get("parameters", []))
     for appset in (data["sets"] if paused else mainsets).values():
         prune = appset["spec"]["template"]["spec"]["syncPolicy"]["automated"]["prune"]
         for element in appset["spec"]["generators"][0]["list"]["elements"]:
@@ -45,6 +47,8 @@ def applications():
             if element["name"] in data["live"]:
                 source["helm"] = {"valuesObject": data["live"][element["name"]], "valueFiles": ["$values/" + element["path"] + "/db-values.yaml"]}
             pinned = source["targetRevision"] != "main"
+            if commit and not pinned:
+                source["targetRevision"] = "main-commit"
             doomed = pinned and not prune and (state / "dooms").exists()
             yield {
                 "metadata": {"name": element["name"], "labels": {"argocd.argoproj.io/environment": "kind"}},
