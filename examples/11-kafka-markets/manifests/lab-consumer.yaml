@@ -65,8 +65,10 @@ spec:
             - {name: EX11_HTTP_ADDR, value: "0.0.0.0:8080"}
             - {name: EX11_KAFKA_BOOTSTRAP, value: "kafka-kafka-bootstrap.kafka.svc:9096"}
             - {name: EX11_KAFKA_CA, value: /etc/ex11/kafka-ca/ca.crt}
+            - name: PLATFORM_DOMAIN
+              valueFrom: {configMapKeyRef: {name: platform-settings, key: domain}}
             - name: EX11_OIDC_TOKEN_ENDPOINT
-              value: https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token
+              value: https://iam.$(PLATFORM_DOMAIN)/realms/platform/protocol/openid-connect/token
             - {name: EX11_HTTPS_EXTRA_CA, value: /etc/karchistrate/gateway-ca/ca.crt}
             - name: EX11_OIDC_CLIENT_ID
               valueFrom: {secretKeyRef: {name: kafka-client-lab-consumer, key: client-id}}

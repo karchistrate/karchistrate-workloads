@@ -9,6 +9,7 @@ labels:
       examples.platform.karchistrate.dev/name: 11-kafka-markets
     includeTemplates: true
 resources:
+  - platform-settings.yaml
   - kafka-ca.yaml
   - market-sim.yaml
   - lake-sink.yaml
@@ -20,6 +21,13 @@ resources:
   - httproute.yaml
   - network-policies.yaml
   - ../spark
+# The platform's domain, where a pod can't read it (platform-settings.yaml).
+replacements:
+  - source: {kind: ConfigMap, name: platform-settings, fieldPath: data.domain}
+    targets:
+      - select: {kind: HTTPRoute}
+        fieldPaths: [spec.hostnames.0]
+        options: {delimiter: ".", index: 1}
 # Image digests for KafkaConnect too, which isn't a pod template (connect/, K.7b).
 configurations:
   - images-config.yaml

@@ -77,7 +77,7 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
   ok   Application ex-04-registry is Synced/Healthy in project examples
   ok   the Agent and its MCP server are tracked by ex-04-registry
 ==> The registry, read by ex-04-registry (agentregistry-user, not a publisher)
-  ok   the user signs in at https://agentregistry.kind.karchistrate.dev
+  ok   the user signs in at https://agentregistry.<domain>
     MCPServer ex-02-notes-mcp: 200
     Agent ex-02-notes-agent: 200
   ok   both entries are published as written in registry/entries.yaml

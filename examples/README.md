@@ -43,6 +43,28 @@ examples/00-smoke/teardown.sh           # idempotent; ends with the leftover che
 Argo CD deploys what is **pushed**: the current branch if it exists on `origin`, otherwise `main`
 (override with `EX_REVISION=<branch|tag|sha>`).
 
+### The platform's domain
+
+No example has a domain in its files. `<domain>` in these pages is the one of your platform: the default of its
+quick start, or your own. The scripts read it from the settings that the platform was deployed with, and they need no file for it:
+
+```bash
+kubectl -n argocd get application kind-applicationsets -o jsonpath='{.spec.source.helm.valuesObject.settings.domain}'
+```
+
+In your own example:
+
+* **Scripts** use `$EX_DOMAIN`, or `$EX_OIDC_ISSUER` and the others that [`_lib/config.sh`](_lib/config.sh) makes of it (`ex_settings`).
+  The platform's scripts that they call get the same settings (`SETTINGS_FILE`).
+* **What Argo CD deploys:** a ConfigMap `platform-settings` with the placeholder `unset.invalid`, as in
+  [05](05-edge-exposure/manifests/platform-settings.yaml). `ex_app_apply` adds the real domain to the Application as one Kustomize patch.
+  A pod reads it as `PLATFORM_DOMAIN` and uses `$(PLATFORM_DOMAIN)` in its other variables. For the hostname of a route, or an issuer,
+  `replacements` in the [kustomization](05-edge-exposure/manifests/kustomization.yaml) copies it.
+* **`prereq/`,** which the scripts apply: `${settings.domain}`, as in the platform's own files.
+
+CI fails on a hard-coded domain (`scripts/lint.sh`), and on an example that keeps a placeholder when it is rendered for a made-up domain
+(`scripts/render.sh`). An Application that nobody created with `deploy.sh` keeps `unset.invalid`, a name that can't exist.
+
 ## Run all of them
 
 [`scripts/verify-all.sh`](../scripts/verify-all.sh) runs every check there is, one suite after another: Argo CD's health,

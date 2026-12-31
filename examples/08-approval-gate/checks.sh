@@ -409,6 +409,8 @@ checks_begin() {
   # What the notification says, which is the platform's UI also when ARGO_UI is another way in.
   ARGO_LINK="$(kubectl -n "$GATE_NAMESPACE" get workflowtemplates.argoproj.io "$TEMPLATE" -o json \
     | jq -r '.spec.templates[] | select(.name == "notify") | .container.env[] | select(.name == "GATE_ARGO_UI") | .value')"
+  # As the step's pod sees it: the kubelet fills in the variable from ConfigMap platform-settings.
+  ARGO_LINK="${ARGO_LINK/\$(PLATFORM_DOMAIN)/$(kubectl -n "$GATE_NAMESPACE" get configmap platform-settings -o jsonpath='{.data.domain}')}"
   PATIENCE="$(kubectl -n "$GATE_NAMESPACE" get workflowtemplates.argoproj.io "$TEMPLATE" -o json \
     | jq -r '.spec.templates[] | select(.name == "approval") | .suspend.duration')"
   [[ "$EX_QUICK" != 1 ]] || return 0

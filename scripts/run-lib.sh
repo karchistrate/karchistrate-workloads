@@ -123,6 +123,8 @@ wait_for_cluster() {
     AWAKE=$!
   fi
   try kubectl --request-timeout=10s get --raw /readyz || not_now "the cluster doesn't answer."
+  (ex_settings) || not_now "the platform's settings can't be read."
+  ex_settings
   names_lead_to_cluster || not_now "$EX_OIDC_ISSUER doesn't lead to this cluster (use-cluster.sh status)."
   local user_of_cluster
   user_of_cluster="$("$ROOT/scripts/cluster-lock.sh" status)" || not_now "cannot read the cluster's lock."

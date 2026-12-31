@@ -11,7 +11,8 @@ This file is the operating manual.
 2. **Never write a secret into the repo.** No placeholder passwords either: `deploy.sh` generates
    what an example needs.
 3. **Every unit ships `kind`, `dev` and `prod` overlays** from its first PR (`deploy/envs/<env>/`). Never hard-code
-   kind-only values (`*.kind.karchistrate.dev`, `rustfs`, `ghcr.io`) outside an env overlay. A kind-only mechanism
+   kind-only values (`rustfs`, `ghcr.io`) outside an env overlay, and no domain anywhere: also examples take it from the
+   deployed platform ([examples/README.md](examples/README.md#the-platforms-domain)), and `scripts/lint.sh` fails on one. A kind-only mechanism
    needs a named EKS analog in its README.
 4. **Multi-arch images only** (amd64 + arm64). The kind host is an arm64 Mac mini.
 5. **Charters are governance.** `agents/*/charter.yaml` changes need the owner's review (CODEOWNERS).

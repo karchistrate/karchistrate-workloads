@@ -42,7 +42,7 @@ namespace (it does since platform Step E.1a).
 
 **The throwaway user.** `deploy.sh` creates the Keycloak user `ex-01-hello-agent` (group `kagent-users` only) with a
 random password, stored only in the Secret `ex-01-hello-agent/hello-agent-user` (labelled, not synced by Argo CD).
-`teardown.sh` deletes both. To talk to the agent yourself, sign in to `https://kagent.kind.karchistrate.dev` as that
+`teardown.sh` deletes both. To talk to the agent yourself, sign in to `https://kagent.<domain>` as that
 user, or with the platform script:
 
 ```bash
@@ -75,7 +75,7 @@ atespace stay: the platform owns them.
   ok   ServiceAccount, WorkerPool, Harness and Agent are tracked by ex-01-hello-agent
   ok   Agent ex-01-hello-agent/hello-agent is Ready (golden snapshot taken)
   ok   a worker pod runs in ex-01-hello-agent
-==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.karchistrate.dev/realms/platform)
+==> Signing in ex-01-hello-agent via the kagent client (https://iam.<domain>/realms/platform)
 ==> Port-forwarding kagent-system/kagent-controller:8083 -> 127.0.0.1:26995
 ==> Sent to ex-01-hello-agent/hello-agent; waiting for the reply (up to 300s, often 1-3 min)...
 ==> Reply after 2s
@@ -84,7 +84,7 @@ atespace stay: the platform owns them.
   ok   ex-01-hello-agent (kagent-users) gets a reply from ex-01-hello-agent/hello-agent
   ok   Substrate actor template hello-agent-* exists in atespace ex-01-hello-agent
   ok   Substrate golden tag of hello-agent exists in atespace ex-01-hello-agent
-==> Signing in ex-01-hello-agent via the kagent client (https://iam.kind.karchistrate.dev/realms/platform)
+==> Signing in ex-01-hello-agent via the kagent client (https://iam.<domain>/realms/platform)
 ==> Port-forwarding kagent-system/kagent-controller:8083 -> 127.0.0.1:34777
     session 01a291bd-238e-775f-9fab-c516307e987b -> actor session-01a291bd-238e-775f-9fab-c516307e987b
   ok   the user's session runs as a Substrate actor in atespace ex-01-hello-agent

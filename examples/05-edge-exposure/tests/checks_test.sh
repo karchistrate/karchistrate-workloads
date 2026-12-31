@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+export EX_DOMAIN=platform.example.test # no cluster to ask (_lib/config.sh)
 # shellcheck source=../lib.sh
 source ./lib.sh
 # shellcheck source=../checks.sh
@@ -16,7 +17,7 @@ expect() { # <description> <0: passes, 1: fails> <command...>
 }
 dns() { private_only <<<"$1"; }
 
-expect "a private address is not public" 0 dns '{"Status":0,"Answer":[{"type":1,"data":"192.168.1.47"}]}'
+expect "a private address is not public" 0 dns '{"Status":0,"Answer":[{"type":1,"data":"192.168.0.10"}]}'
 expect "no such name is not public" 0 dns '{"Status":3}'
 expect "a public address is" 1 dns '{"Status":0,"Answer":[{"type":1,"data":"104.21.5.9"}]}'
 expect "one public address among private ones is" 1 dns '{"Status":0,"Answer":[{"type":1,"data":"10.0.0.1"},{"type":1,"data":"172.32.0.1"}]}'

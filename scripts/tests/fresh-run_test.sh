@@ -36,6 +36,8 @@ stub "$TMP/bin/mount" <<<'[[ "$*" == "--bind $RUN/hosts /etc/hosts" ]]'
 stub "$TMP/bin/kubectl" <<'END'
 case "$*" in
   "config view"*) cat "$STATE/server" ;;
+  "config current-context") echo kind-karchistrate ;;
+  *"get application kind-applicationsets"*) echo '{"spec": {"source": {"helm": {"valuesObject": {"settings": {"domain": "platform.example.test"}}}}}}' ;;
   *applicationsets*) sed 's#^#applicationset.argoproj.io/kind-#' "$STATE/applicationsets" ;;
   *"get secret keycloak-local-vault"*) printf secret-password | base64 ;;
 esac

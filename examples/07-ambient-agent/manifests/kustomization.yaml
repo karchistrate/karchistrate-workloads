@@ -9,6 +9,7 @@ labels:
       examples.platform.karchistrate.dev/name: 07-ambient-agent
     includeTemplates: true
 resources:
+  - platform-settings.yaml
   - kafka-ca.yaml
   - network-policies.yaml
   - events.yaml
