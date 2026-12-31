@@ -15,4 +15,4 @@ resources:
   - agent.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/03-per-user-tools/team-notes
-    digest: sha256:f7d880af17b3d1003c2dc82d119be9bb3bf14374b7eb91eb6ba175763cdabcb5
+    digest: sha256:5bd22d6ea8baee231b758596ccd68d2f0eda2ba4b231df61d0f6e9ac89a4bcfd

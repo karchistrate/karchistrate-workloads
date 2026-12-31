@@ -14,7 +14,7 @@
 # (librdkafka, OpenSSL, curl, zstd: most of the build time) in their own layer,
 # keyed only by the dependency graph, so source changes reuse it.
 # ---------------------------------------------------------------------------
-FROM rust:1.97.1-slim-bookworm@sha256:2775a09d208ff0d7c1f50490c45b62db929e87ba1dcbc3f2132ac71a704bcdd3 AS chef
+FROM rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de AS chef
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends cmake make g++ perl pkg-config jq curl xz-utils ca-certificates \

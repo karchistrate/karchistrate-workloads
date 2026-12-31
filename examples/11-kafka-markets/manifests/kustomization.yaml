@@ -25,8 +25,8 @@ configurations:
   - images-config.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/services
-    digest: sha256:50d34de873b66f69d71c9fa6ac7b915eac2c836fead0c7bd80720560461d5ff0
+    digest: sha256:b4cc2ed903d79e1b49b14c76179fda3dd994ecb48ca19a41a10074f3bb3dd707
   - name: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/kafka-console
-    digest: sha256:127a08803565c202f480e2721a437f5a44f87eea9345c642b02dc62e013ea948
+    digest: sha256:ad35b137082060b3a4eaa03f2c754d9ead459a347c89059eac876450da837cd3
   - name: ghcr.io/karchistrate/workloads/examples/11-kafka-markets/connect
     digest: sha256:216bff75ffdc229823129f90f850dcb30404e72f91298510c412c8a7058d7c72

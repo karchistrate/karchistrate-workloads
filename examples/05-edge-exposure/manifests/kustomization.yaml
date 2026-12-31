@@ -15,4 +15,4 @@ resources:
   - agent.yaml
 images:
   - name: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp
-    digest: sha256:4b106dfb969cd7769738276c97d30a4e205ab0825653feb3919327cf229f86ef
+    digest: sha256:b5a51d95a84bcf9a37604879e6c34e38838eee097d86f51a99ad59125409f90b

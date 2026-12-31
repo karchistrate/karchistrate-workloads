@@ -379,7 +379,7 @@ fn report(shared: &Shared) -> Value {
             v["latency"]["p50_s"] = json!(r.latency.quantile(0.5));
             v["latency"]["p99_s"] = json!(r.latency.quantile(0.99));
             v["latency"]["mean_s"] =
-                json!((r.latency.count > 0).then(|| r.latency.sum_s / r.latency.count as f64));
+                json!((r.latency.count > 0).then_some(r.latency.sum_s / r.latency.count as f64));
             (t, v)
         })
         .collect();
