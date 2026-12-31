@@ -50,7 +50,8 @@ elif "create -f -" in words or "replace -f -" in words:
     new["metadata"]["resourceVersion"] = str(version + 1)
     lease.write_text(json.dumps(new))
 elif "get application kind-applicationsets" in words:
-    print(json.dumps({"metadata": {}, "status": {"sync": {"revision": "deployed-commit"}}}))
+    print(json.dumps({"metadata": {}, "spec": {"source": {"helm": {"valuesObject": {"settings": {"domain": "platform.example.test"}}}}},
+                      "status": {"sync": {"revision": "deployed-commit"}}}))
 elif "get applications" in words:
     apps = json.loads((root / "apps.json").read_text())
     print(json.dumps({"items": [

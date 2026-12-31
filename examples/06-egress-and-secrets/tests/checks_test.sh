@@ -4,6 +4,7 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+export EX_DOMAIN=platform.example.test # no cluster to ask (_lib/config.sh)
 # shellcheck source=../lib.sh
 source "$DIR/lib.sh"
 # shellcheck source=../checks.sh

@@ -20,8 +20,8 @@
 #   EX_KAFKA_NAMESPACE        kafka
 #   EX_KAFKA_CLUSTER          kafka
 #   EX_KAFKA_BOOTSTRAP        kafka-kafka-bootstrap.kafka.svc:9096 (the `internal` listener)
-#   EX_KAFKA_TOKEN_ENDPOINT   https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token
-#                             (the public issuer; resolves in-cluster through the CoreDNS rewrite)
+#   EX_KAFKA_TOKEN_ENDPOINT   https://iam.<domain>/realms/platform/protocol/openid-connect/token, set by
+#                             ex_settings (the public issuer; resolves in-cluster through the CoreDNS rewrite)
 #   EX_KAFKA_JOB_TIMEOUT      seconds a Job may run (600)
 # The listener admits the example namespace only once the platform lists it
 # (platform ADR 0010).
@@ -33,7 +33,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 : "${EX_KAFKA_NAMESPACE:=kafka}"
 : "${EX_KAFKA_CLUSTER:=kafka}"
 : "${EX_KAFKA_BOOTSTRAP:=kafka-kafka-bootstrap.kafka.svc:9096}"
-: "${EX_KAFKA_TOKEN_ENDPOINT:=https://iam.kind.karchistrate.dev/realms/platform/protocol/openid-connect/token}"
 : "${EX_KAFKA_JOB_TIMEOUT:=600}"
 
 ex_kafka_wait_ready() {

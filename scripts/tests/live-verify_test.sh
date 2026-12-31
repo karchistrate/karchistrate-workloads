@@ -72,7 +72,7 @@ fresh() {
   echo 0 >"$FAKE/rc"; echo 0 >"$FAKE/ci"; suites '{"name": "argocd", "result": "passed", "failures": []}'
   jq -s 'map({key: .metadata.name, value: .}) | from_entries' "$TMP/platform/$SETS"/*.yaml >"$FAKE/main.json"
   jq '{sets: ., live: {"kind-polaris-db": {serverName: "generation-1"}},
-    root: {metadata: {name: "kind-applicationsets", annotations: {}}, spec: {source: {targetRevision: "main"}, syncPolicy: {automated: {prune: true}}}}}' "$FAKE/main.json" >"$FAKE/argocd.json"
+    root: {metadata: {name: "kind-applicationsets", annotations: {}}, spec: {source: {targetRevision: "main", helm: {valuesObject: {environment: "kind", include: "", settings: {domain: "platform.example.test"}}}}, syncPolicy: {automated: {prune: true}}}}}' "$FAKE/main.json" >"$FAKE/argocd.json"
 }
 # comment <repo> <text> [<user> [<edited at>]]: on pull request 7, whose head is COMMIT on BRANCH
 comment() {
@@ -216,8 +216,8 @@ END
 settings_are() { [[ "$(jq -r '.sets["kind-jaeger"].metadata.labels.settings' "$FAKE/argocd.json")" == "$1" ]] || fail "the settings: $(jq -c .sets "$FAKE/argocd.json")"; }
 CHART=infrastructure/environments
 branch chart chart; request
-expect "its ApplicationSets are rendered with the commit's settings while Argo CD has none" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
-settings_are "default.example yes"
+expect "a setting that Argo CD doesn't have yet comes from the commit" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main
+settings_are "platform.example.test yes"
 [[ "$(grep -c 'prune=True' "$FAKE/log")" == 2 ]] || fail "each tier once"
 request; jq '.root.spec.source.helm.valuesObject = {environment: "kind", settings: {domain: "live.example", revision: "main"}}' "$FAKE/argocd.json" >"$FAKE/new" && mv "$FAKE/new" "$FAKE/argocd.json"
 expect "and with the installation's when it has" 0 "error live-verify 1 of 1 suites passed. Changed paths that this can't test: 1"; on_main

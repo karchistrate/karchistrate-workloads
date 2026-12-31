@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# The edge: https://ex-05-edge.kind.karchistrate.dev on the platform's kgateway
+# The edge: https://ex-05-edge.<domain> on the platform's kgateway
 # (Gateway platform-gateway, listener `https` only). Two endpoints, exact paths:
 #
 #   /mcp                                       -> edge-mcp (platform AUTH.md §3.7)
@@ -34,7 +34,7 @@ spec:
     validationMode: Strict
     providers:
       - name: keycloak
-        issuer: https://iam.kind.karchistrate.dev/realms/platform
+        issuer: PLATFORM_ISSUER # kustomization.yaml
         audiences: [ex-05-edge-exposure]
         # Envoy also accepts ?access_token= by default, and URLs end up in logs.
         tokenSource:
@@ -67,7 +67,7 @@ spec:
     validationMode: Strict
     providers:
       - name: keycloak
-        issuer: https://iam.kind.karchistrate.dev/realms/platform
+        issuer: PLATFORM_ISSUER # kustomization.yaml
         audiences: [ex-05-edge-exposure]
         tokenSource:
           header: {header: Authorization, prefix: "Bearer "}
@@ -137,7 +137,7 @@ spec:
       namespace: kgateway-system
       sectionName: https
   hostnames:
-    - ex-05-edge.kind.karchistrate.dev
+    - ex-05-edge.PLATFORM_DOMAIN # kustomization.yaml
   rules:
     - matches:
         - path:
@@ -164,7 +164,7 @@ spec:
       namespace: kgateway-system
       sectionName: https
   hostnames:
-    - ex-05-edge.kind.karchistrate.dev
+    - ex-05-edge.PLATFORM_DOMAIN # kustomization.yaml
   rules:
     # Only kagent's A2A endpoint of this one Agent. Not its agent card: that
     # advertises the controller's own address.

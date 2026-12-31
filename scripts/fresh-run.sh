@@ -25,9 +25,9 @@
 # Exit code: as weekly-run.sh. 75, not now, also if this machine has a cluster of the same name.
 #
 # It can't reach another cluster. Everything runs without your environment and with a HOME of
-# its own, so there is no kubeconfig but the new one, and no token. Public DNS has the platform's
-# names at the owner's kind host, so on Linux each command gets an /etc/hosts of its own, where
-# they are 127.0.0.1. Yours isn't changed. Elsewhere yours has to have them (quickstart.sh hosts).
+# its own, so there is no kubeconfig but the new one, and no token. The platform's default
+# domain has no DNS, so on Linux each command gets an /etc/hosts of its own, where its names
+# are 127.0.0.1. Yours isn't changed. Elsewhere yours has to have them (quickstart.sh hosts).
 #
 # "From nothing" is also without old data: the platform's clone with its local_mount/, the CA
 # and the vaults are in $FRESH_DIR/run, which is deleted after the run.
@@ -182,6 +182,7 @@ check_bootstrap() { # <exit code of quickstart.sh> <its log>
 # sign_in: the way of a browser. It needs the gateway, its certificate, the realm, the seeded
 # password and the client secret that Argo CD and Keycloak share.
 sign_in() {
+  ex_settings
   local argocd="${EX_OIDC_ISSUER/\/\/iam./\/\/cd.argo.}" jar="$RUN/tmp/cookies" password page action
   argocd="${argocd%/realms/*}"
   password="$(kubectl -n keycloak get secret keycloak-local-vault -o jsonpath='{.data.platform-admin-password}' | base64 -d)"

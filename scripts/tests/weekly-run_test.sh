@@ -17,9 +17,11 @@ stub "$TMP/bin/gh" 'if [[ "$*" == "issue list"* ]]; then [[ ! -e "$STATE/gh-down
 echo "$*" >>"$STATE/gh"; cat "${@: -1}" >>"$STATE/posted"'
 stub "$TMP/bin/kubectl" 'case "$*" in
   *readyz*) [[ ! -e "$STATE/cluster-down" ]] ;;
+  "config current-context") echo kind-karchistrate ;;
   "config view"*) echo https://192.0.2.7:6443 ;;
   *"get lease"*) cat "$STATE/lease" 2>/dev/null || true ;;
-  *"get application "*) [[ ! -e "$STATE/pinned" ]] || echo "{\"metadata\": {\"annotations\": {\"platform.karchistrate.dev/live-verify\": \"abc\"}}}" ;;
+  *"get application "*) [[ ! -e "$STATE/pinned" ]] || pin="{\"platform.karchistrate.dev/live-verify\": \"abc\"}"
+    echo "{\"metadata\": {\"annotations\": ${pin:-null}}, \"spec\": {\"source\": {\"helm\": {\"valuesObject\": {\"settings\": {\"domain\": \"platform.example.test\"}}}}}}" ;;
 esac'
 stub "$TMP/bin/getent" '[[ "$2" == 192.0.2.7 || ! -e "$STATE/other-cluster" ]] && echo "192.0.2.7 STREAM" || echo "127.0.0.1 STREAM"'
 export PATH="$TMP/bin:$PATH"

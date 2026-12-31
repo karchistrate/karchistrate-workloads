@@ -68,7 +68,9 @@ spec:
         env:
           - {name: GATE_NAMESPACE, value: ex-08-approval-gate-workflows}
           - {name: GATE_WORKFLOW, value: "{{workflow.name}}"}
-          - {name: GATE_ARGO_UI, value: https://workflows.argo.kind.karchistrate.dev/argo-workflows}
+          - name: PLATFORM_DOMAIN
+            valueFrom: {configMapKeyRef: {name: platform-settings, key: domain}}
+          - {name: GATE_ARGO_UI, value: "https://workflows.argo.$(PLATFORM_DOMAIN)/argo-workflows"}
           # Text only. Keep it equal to the duration of `approval`.
           - {name: GATE_ANSWER_WITHIN, value: 30 minutes}
           - name: GATE_NTFY_TOPIC_URL

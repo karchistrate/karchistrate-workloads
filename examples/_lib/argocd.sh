@@ -97,26 +97,51 @@ ex_resolve_revision() {
   fi
 }
 
-# ex_prereq_apply / ex_prereq_delete: the example's admin-applied prereq/ folder.
+# ex_prereq_apply / ex_prereq_delete: the example's admin-applied prereq/ folder, with ${settings.domain} filled in.
+ex_prereq_files() {
+  local file
+  while IFS= read -r file; do printf -- '---\n'; ex_fill "$file"; echo; done \
+    < <(find "${1:-$EX_DIR/prereq}" -type f \( -name '*.yaml' -o -name '*.yml' \) | sort)
+}
+
 ex_prereq_apply() {
   [[ -d "$EX_DIR/prereq" ]] || return 0
   ex_log "Applying prereqs (admin): ${EX_DIR#"$EX_REPO_ROOT"/}/prereq/"
-  kubectl apply -R -f "$EX_DIR/prereq/" >/dev/null
+  ex_prereq_files | kubectl apply -f - >/dev/null
 }
 
 ex_prereq_delete() {
   [[ -d "$EX_DIR/prereq" ]] || return 0
   ex_log "Deleting prereqs: ${EX_DIR#"$EX_REPO_ROOT"/}/prereq/"
-  kubectl delete -R -f "$EX_DIR/prereq/" --ignore-not-found --wait=true --timeout="${EX_TIMEOUT}s" >/dev/null
+  ex_prereq_files | kubectl delete -f - --ignore-not-found --wait=true --timeout="${EX_TIMEOUT}s" >/dev/null
+}
+
+# EX_APP_COMPONENTS: optional parts to deploy, each a kustomize Component below manifests/.
+EX_APP_COMPONENTS=()
+
+# ex_app_options [manifests dir]: what this deployment adds to manifests/kustomization.yaml, as JSON:
+#   components   EX_APP_COMPONENTS
+#   patches      the platform's domain, for an example that uses it. In Git, its ConfigMap platform-settings has
+#                `unset.invalid`. Pods read the ConfigMap ($(PLATFORM_DOMAIN)), and kustomize `replacements`
+#                copy it to where a pod can't: hostnames of routes, and issuers.
+# Empty if there is nothing to add.
+ex_app_options() {
+  local dir="${1:-$EX_DIR/manifests}" components="[]" domain="" issuer=""
+  (( ${#EX_APP_COMPONENTS[@]} == 0 )) || components="$(printf '%s\n' "${EX_APP_COMPONENTS[@]}" | jq -R . | jq -sc .)"
+  if [[ -n "$(find "$dir" -name platform-settings.yaml)" ]]; then domain="$EX_DOMAIN" issuer="$EX_OIDC_ISSUER"; fi
+  jq -nc --argjson components "$components" --arg domain "$domain" --arg issuer "$issuer" '
+    (if $components == [] then {} else {components: $components} end)
+    + (if $domain == "" then {} else {patches: [{
+        target: {kind: "ConfigMap", name: "platform-settings"},
+        patch: ({apiVersion: "v1", kind: "ConfigMap", metadata: {name: "platform-settings"}, data: {domain: $domain, issuer: $issuer}} | tojson)
+      }]} end)
+    | if . == {} then empty else . end'
 }
 
 # ex_app_apply: create or update Application ex-<NN-name>, then request a hard refresh.
-# EX_APP_COMPONENTS: optional parts to deploy, each a kustomize Component below manifests/.
-EX_APP_COMPONENTS=()
 ex_app_apply() {
-  local components=""
-  (( ${#EX_APP_COMPONENTS[@]} == 0 )) \
-    || components="$(printf '%s\n' "${EX_APP_COMPONENTS[@]}" | jq -R . | jq -sc '{components: .}')"
+  local options
+  options="$(ex_app_options)" || return 1
   ex_resolve_revision
   ex_log "Applying Argo CD Application $EX_APP (project $EX_ARGOCD_PROJECT, revision $EX_REVISION)"
   kubectl apply -f - >/dev/null <<EOF
@@ -134,8 +159,8 @@ spec:
   source:
     repoURL: $EX_REPO_URL
     targetRevision: $EX_REVISION
-    path: examples/$EX_NAME/manifests${components:+
-    kustomize: $components}
+    path: examples/$EX_NAME/manifests${options:+
+    kustomize: $options}
   destination:
     server: $EX_DESTINATION_SERVER
     namespace: $EX_NAMESPACE

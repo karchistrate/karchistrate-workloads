@@ -73,10 +73,10 @@ flowchart LR
     INT[internal listener :9096<br/>TLS, OAUTHBEARER + PLAIN]
     T[(ex11.markets.*<br/>ex11.lab.*)]
   end
-  KC[Keycloak<br/>iam.kind.karchistrate.dev]
+  KC[Keycloak<br/>iam.DOMAIN]
   S3[(RustFS bucket<br/>ex-11-kafka-markets)]
   ICE[(Polaris catalog lakehouse<br/>namespace ex11_markets)]
-  GW[kgateway<br/>kafka-lab.kind.karchistrate.dev]
+  GW[kgateway<br/>kafka-lab.DOMAIN]
   GEN & CON & SINK & AUD & LAB & LCON & CHS -- OAUTHBEARER --> INT
   SPK -- OAuth over PLAIN --> INT
   INT --- T
@@ -93,14 +93,14 @@ flowchart LR
 
 * **Network path.** In-cluster clients use the `internal` listener (`kafka-kafka-bootstrap.kafka.svc:9096`). Its
   Strimzi-generated NetworkPolicy gains the example namespace (platform PR P2). The workstation uses the `oauth`
-  listener through kgateway (SNI `kafka-oauth*.kind.karchistrate.dev:9095`), as `oauth-smoke-test.sh` does.
+  listener through kgateway (SNI `kafka-oauth*.<domain>:9095`), as `oauth-smoke-test.sh` does.
 * **TLS trust.** Brokers present Strimzi cluster-CA certificates. An ExternalSecret copies `kafka-cluster-ca-cert`
   (`ca.crt` for librdkafka, `ca.p12` + password for Spark) into the namespace through a SecretStore and the
   `external-secrets-kafka-ca` ServiceAccount (the Spark tier's pattern). The token endpoint
-  `https://iam.kind.karchistrate.dev` resolves in-cluster through the CoreDNS rewrite. Its certificate is trusted
+  `https://iam.<domain>` resolves in-cluster through the CoreDNS rewrite. Its certificate is trusted
   through the `kind-gateway-ca` ConfigMap, which trust-manager puts in every namespace except `argocd`
   (librdkafka `https.ca.location`; `SSL_CERT_DIR` for the BFF's HTTP client).
-* **Why OAUTHBEARER needs that URL.** Both OAuth listeners pin `iss=https://iam.kind.karchistrate.dev/realms/platform`.
+* **Why OAUTHBEARER needs that URL.** Both OAuth listeners pin `iss=https://iam.<domain>/realms/platform`.
   Tokens fetched from the in-cluster `keycloak-service:8080` carry `http://…:8080` and would be rejected. PLAIN
   avoids this because the broker fetches the token itself and skips the issuer check (AUTH.md §4.1, §4.7).
 
@@ -329,7 +329,7 @@ committed. Every ACL is literal or prefixed on `ex11.`; none uses `*`. Every com
 
 ### 4.2 Console users (D54)
 
-* **Edge.** oauth2-proxy (platform-mirrored image) runs in the namespace behind `kafka-lab.kind.karchistrate.dev`.
+* **Edge.** oauth2-proxy (platform-mirrored image) runs in the namespace behind `kafka-lab.<domain>`.
   Client `ex-11-kafka-markets-console`: STANDARD flow, PKCE, scope `openid profile email microprofile-jwt`.
   `allowed_groups` = `kafka-viewer`, `kafka-admin` (realm roles in the `groups` claim). `cookie_refresh` 4m.
   `pass_access_token`, so the BFF receives the access token.

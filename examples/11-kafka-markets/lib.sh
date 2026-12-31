@@ -362,7 +362,7 @@ control_spec() {
 # secretRef) and, with the cookie secret, into Secret kafka-console-oauth2-proxy.
 CONSOLE_CLIENT="$EX_APP-console"
 CONSOLE_PROXY_SECRET="kafka-console-oauth2-proxy"
-: "${EX11_CONSOLE_URL:=https://kafka-lab.kind.karchistrate.dev}"
+: "${EX11_CONSOLE_URL:=https://kafka-lab.$EX_DOMAIN}"
 # Throwaway users: <role> -> groups. Passwords in Secret console-users (key = role).
 CONSOLE_USERS=(viewer admin nobody)
 console_user() { printf '%s-%s' "$EX_APP" "$1"; }

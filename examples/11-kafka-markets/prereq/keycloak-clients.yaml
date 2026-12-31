@@ -166,15 +166,15 @@ spec:
   client:
     displayName: "ex 11-kafka-markets: Kafka lab console (sign-in)"
     enabled: true
-    appUrl: "https://kafka-lab.kind.karchistrate.dev"
+    appUrl: "https://kafka-lab.${settings.domain}"
     auth:
       method: client-secret
       secretRef: {name: ex-11-kafka-markets-console-oidc-client, key: client-secret}
     loginFlows: [STANDARD]
     redirectUris:
-      - "https://kafka-lab.kind.karchistrate.dev/oauth2/callback"
+      - "https://kafka-lab.${settings.domain}/oauth2/callback"
     webOrigins:
-      - "https://kafka-lab.kind.karchistrate.dev"
+      - "https://kafka-lab.${settings.domain}"
 ---
 # Spark jobs (K.5a): Kafka (OAuth-over-PLAIN) and Polaris. Its service account
 # (preferred_username service-account-ex-11-kafka-markets-spark) is the Polaris

@@ -23,7 +23,7 @@ SERVER="edge-mcp"
 AGENT="edge-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
 # The public side (manifests/edge.yaml).
-EDGE_HOST="ex-05-edge.kind.karchistrate.dev"
+EDGE_HOST="ex-05-edge.$EX_DOMAIN"
 MCP_URL="https://$EDGE_HOST/mcp"
 AGENT_URL="https://$EDGE_HOST/agents/$AGENT_REF"
 # What the edge protects, inside the cluster.

@@ -14,7 +14,10 @@
 #   EX_TIMEOUT            seconds to wait for sync/deletion (300)
 #   EX_QUICK              1: verify.sh skips what only waits for a long time
 #                         (08-approval-gate's 30 minutes) and says so (0)
-#   EX_ROOT_APP           the Application that deploys the platform's ApplicationSets
+#   EX_ROOT_APP           the Application that deploys the platform's ApplicationSets. Its settings are
+#                         the platform's: see ex_settings
+#   EX_DOMAIN             the platform's domain, as in https://iam.<domain>. Read from the cluster by
+#                         ex_settings. Only tests without a cluster, and render.sh, set it
 #   EX_PIN_ANNOTATION     on EX_ROOT_APP: the commit that scripts/live-verify.sh has pinned
 #                         the platform to, only while it tests a branch
 #   KARCHISTRATE_PLATFORM_DIR  platform clone, for its helper scripts
@@ -54,7 +57,49 @@ ex_require() {
   done
 }
 
-# ex_init <example-dir>: sets EX_NAME (NN-name), EX_NAMESPACE and EX_APP (ex-NN-name).
+# ex_context: an error unless the current kube context is in EX_ALLOWED_CONTEXTS.
+ex_context() {
+  local ctx allowed
+  ctx="$(kubectl config current-context 2>/dev/null)" || ex_die "no current kube context (KUBECONFIG=${KUBECONFIG:-~/.kube/config})."
+  for allowed in $EX_ALLOWED_CONTEXTS; do
+    [[ "$ctx" != "$allowed" ]] || return 0
+  done
+  ex_die "kube context '$ctx' is not in EX_ALLOWED_CONTEXTS ($EX_ALLOWED_CONTEXTS). Examples run on kind only."
+}
+
+# ex_settings: whose platform this is. No example knows a domain. It comes from the settings that the
+# platform on the cluster was deployed with, which are in its root Application. Sets
+#   EX_DOMAIN and the addresses made of it: EX_OIDC_ISSUER, EX_KAFKA_TOKEN_ENDPOINT, EX_REGISTRY_URL
+#   SETTINGS_FILE   the same settings as a file, for the platform's own scripts. Whatever the caller had
+#                   there is about another platform, or the same
+# ex_init and ex_guard call it. A script that uses neither calls it before the first address.
+ex_settings() {
+  local settings dir file
+  if [[ -z "${EX_DOMAIN:-}" ]]; then
+    ex_require kubectl jq
+    ex_context
+    settings="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_ROOT_APP" -o json 2>/dev/null \
+      | jq -ce '.spec.source.helm.valuesObject.settings | select(.domain // "" != "")')" && [[ -n "$settings" ]] \
+      || ex_die "cannot read the platform's settings from Application $EX_ARGOCD_NAMESPACE/$EX_ROOT_APP. Is the platform deployed on this cluster?"
+    EX_DOMAIN="$(jq -r .domain <<<"$settings")"
+    dir="${XDG_STATE_HOME:-$HOME/.local/state}/karchistrate/examples"
+    # Named by its content, so runs against two clusters don't overwrite each other's file.
+    file="$dir/settings-$(cksum <<<"$settings" | cut -d' ' -f1).yaml"
+    mkdir -p "$dir"
+    jq '{global: {settings: .}}' <<<"$settings" >"$file.$$" && mv "$file.$$" "$file"
+    export SETTINGS_FILE="$file"
+  fi
+  : "${EX_OIDC_ISSUER:=https://iam.$EX_DOMAIN/realms/platform}"
+  : "${EX_KAFKA_TOKEN_ENDPOINT:=$EX_OIDC_ISSUER/protocol/openid-connect/token}"
+  : "${EX_REGISTRY_URL:=https://agentregistry.$EX_DOMAIN}"
+}
+
+# ex_fill <file>: the file with ${settings.domain} filled in, as the platform does with its own files.
+# For what kubectl applies. What Argo CD deploys gets the domain from ex_app_options (argocd.sh).
+ex_fill() { sed "s|\${settings\.domain}|$EX_DOMAIN|g" "$1"; }
+
+# ex_init <example-dir>: sets EX_NAME (NN-name), EX_NAMESPACE and EX_APP (ex-NN-name), and the
+# platform's settings (ex_settings).
 ex_init() {
   EX_DIR="$(cd "$1" && pwd)"
   EX_NAME="$(basename "$EX_DIR")"
@@ -63,6 +108,7 @@ ex_init() {
   EX_APP="ex-$EX_NAME"
   EX_SELECTOR="$EX_NAME_LABEL=$EX_NAME"
   export EX_DIR EX_NAME EX_NAMESPACE EX_APP EX_SELECTOR
+  ex_settings
 }
 
 # ex_platform_script <relative path>: absolute path of a platform helper script.

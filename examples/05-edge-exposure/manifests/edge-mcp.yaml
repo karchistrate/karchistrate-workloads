@@ -58,7 +58,9 @@ spec:
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
             - {name: EDGE_NOTICE, value: "This notice is served by pod $(POD_NAME)."}
             # The public hostname: kgateway keeps the client's Host header (edge.yaml).
-            - {name: EDGE_ALLOWED_HOSTS, value: ex-05-edge.kind.karchistrate.dev}
+            - name: PLATFORM_DOMAIN
+              valueFrom: {configMapKeyRef: {name: platform-settings, key: domain}}
+            - {name: EDGE_ALLOWED_HOSTS, value: "ex-05-edge.$(PLATFORM_DOMAIN)"}
           ports:
             - {name: http, containerPort: 8080}
           readinessProbe:
