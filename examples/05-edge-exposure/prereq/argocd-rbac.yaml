@@ -12,7 +12,7 @@ metadata:
     examples.platform.karchistrate.dev/name: 05-edge-exposure
 rules:
   - apiGroups: [""]
-    resources: ["serviceaccounts", "services"]
+    resources: ["serviceaccounts", "services", "configmaps"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["apps"]
     resources: ["deployments"]

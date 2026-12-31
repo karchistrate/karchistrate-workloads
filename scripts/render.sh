@@ -19,6 +19,7 @@
 #
 # The platform's domain is a made-up one. No example may have a domain of its own (deploy.sh takes it from the
 # cluster), so a placeholder that is left, or a route outside of the made-up domain, is an error.
+# Argo CD must have the right to create every object of an example (its Role in prereq/).
 # Output: .render/<env>/<path>.yaml (gitignored)
 # Needs: kubectl, jq, yq, helm (only for charts), kubeconform.
 # ---------------------------------------------------------------------------
@@ -74,6 +75,24 @@ check_domain() {
   [[ -z "$wrong" ]] || { echo "Error: ${1#"$ROOT"/} doesn't take the platform's domain: $wrong" >&2; return 1; }
 }
 
+# check_rights <example> <rendered manifests> <rendered prereq>: Argo CD may create every object. Its rights in the example's
+# namespaces are the Roles `argocd-appcontroller-ns` of prereq/; without them the sync fails, which only a cluster would show.
+check_rights() {
+  local wrong
+  wrong="$(jq -rn --arg own "ex-$1" --slurpfile objects <(yq -N -o json -I 0 'select(. != null)' "$2") \
+    --slurpfile prereq <(yq -N -o json -I 0 'select(. != null)' "$3") '
+    def plurals: ascii_downcase | [., . + "s", . + "es", sub("y$"; "ies")];
+    [$prereq[] | select(.kind == "Role" and .metadata.name == "argocd-appcontroller-ns")] as $roles
+    | $objects[] | (.metadata.namespace // $own) as $namespace
+    | select($namespace == $own or any($roles[]; .metadata.namespace == $namespace))
+    | (.apiVersion | if contains("/") then split("/")[0] else "" end) as $group | (.kind | plurals) as $plurals
+    | select(any($roles[] | select(.metadata.namespace == $namespace) | .rules[];
+        (.apiGroups | index($group) or index("*")) and (.verbs | index("create") or index("*"))
+        and any(.resources[]; . == "*" or IN($plurals[]))) | not)
+    | "\(.kind) \($namespace)/\(.metadata.name)"')"
+  [[ -z "$wrong" ]] || { echo "Error: examples/$1/prereq gives Argo CD no right to create: ${wrong//$'\n'/, }" >&2; return 1; }
+}
+
 rendered=0 errors=0
 rm -rf "$OUT"
 for env in "${ENVS[@]}"; do
@@ -109,6 +128,7 @@ for env in "${ENVS[@]}"; do
       target="$OUT/$env/examples_${name}_$part.yaml"
       if [[ "$part" == prereq ]]; then ex_prereq_files "$dir" >"$target"; else render_application "$example" "$dir" >"$target"; fi
       check_domain "$target" || errors=$((errors + 1))
+      if [[ "$part" == manifests ]]; then check_rights "$name" "$target" "$OUT/$env/examples_${name}_prereq.yaml" || errors=$((errors + 1)); fi
       rendered=$((rendered + 1))
     done
     for component in "$example"manifests/*/kustomization.yaml; do
@@ -117,6 +137,7 @@ for env in "${ENVS[@]}"; do
       target="$OUT/$env/examples_${name}_manifests_$part.yaml"
       render_application "$example" "${example}manifests" "$part" >"$target"
       check_domain "$target" || errors=$((errors + 1))
+      check_rights "$name" "$target" "$OUT/$env/examples_${name}_prereq.yaml" || errors=$((errors + 1))
       rendered=$((rendered + 1))
     done
   done
