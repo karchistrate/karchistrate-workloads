@@ -78,6 +78,11 @@ could stop it. The other sites we tried didn't fit: jigsaw.w3.org answers script
   ordinary pods here have internet access.
 * **The last checks run in the Agent's own sandbox**, through the `bash` tool that kagent's runtime gives every model.
   The model can't make up the results, because it doesn't know the digests.
+* **With Claude as the default model, the search in that sandbox is skipped for now.** Anthropic's safeguards refuse a command
+  that searches for credentials, and kagent 1.0.0 reports the refusal as a completed turn with an empty answer. Only such an
+  empty answer from Claude is skipped. The same search in a probe actor needs no model and always runs. **To undo** once Claude
+  runs the command, or kagent reports the refusal: remove `claude_gave_no_answer` from [checks.sh](checks.sh),
+  [verify.sh](verify.sh) and the tests.
 
 What this doesn't show: an agent may still **misuse** the site it was granted. It can send it anything it knows, and
 do whatever the token allows. The gateway limits where a credential goes, not what is done with it there.
@@ -156,6 +161,8 @@ do whatever the token allows. The gateway limits where a credential goes, not wh
   ok   their egress policy has the probe's rule, and no other outside site but the model
 ==> All checks passed.
 ```
+
+With Claude, the first check in the Agent's own sandbox is a `skip` line instead.
 
 (Shortened: long answers, and the platform scripts' sign-in lines. The model's own words vary.)
 

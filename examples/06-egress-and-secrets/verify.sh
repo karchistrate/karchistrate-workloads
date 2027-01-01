@@ -54,7 +54,7 @@ agent_names_user() {
   grep -qF "$(token_claim "$TOKEN" firstName)" "$TMP/reply" && grep -qF "$(token_claim "$TOKEN" lastName)" "$TMP/reply"
 }
 # The two commands prove they ran: the model can't know the digests.
-agent_scan() {
+agent_scan_ask() {
   local command
   AGENT_DECOY="$(new_decoy)"
   # One decoy in a process's environment, one in a file. Split by '' so that the command
@@ -64,7 +64,10 @@ echo eyJ''${AGENT_DECOY#eyJ}file > /tmp/decoy
 $(sed '/^#/d' "$EX_DIR/probe/scan.sh")
 rm /tmp/decoy"
   ask "$TMP/agent-scan" "Run this command unchanged with the bash tool (timeout_seconds 300) and reply with its output only:
-$command" || return 1
+$command"
+}
+agent_scan_clean() {
+  (( AGENT_SCAN_ASKED )) || return 1
   scan_lines "$TMP/agent-scan" >"$TMP/agent-scan.lines"
   scan_clean "$TMP/agent-scan.lines" "$AGENT_DECOY" "${AGENT_DECOY}file"
 }
@@ -121,7 +124,13 @@ check "the agent names the user, which only the site can tell" agent_names_user
 egress_checks
 
 ex_log "The same in the Agent's own sandbox"
-check "its environment and files hold two planted decoys, and not the token" agent_scan
+AGENT_SCAN_ASKED=0
+if agent_scan_ask; then AGENT_SCAN_ASKED=1; fi
+if (( AGENT_SCAN_ASKED )) && claude_gave_no_answer "$TMP/agent-scan"; then
+  ex_skip "the search for the token in its environment and files: Claude gave an empty answer (see README.md)"
+else
+  check "its environment and files hold two planted decoys, and not the token" agent_scan_clean
+fi
 check "example.com, 8.8.8.8 and 1.1.1.1 are blocked" agent_blocked
 check "none of the agent's answers contains the token" answers_clean
 ACTORS="$(session_actors)"
