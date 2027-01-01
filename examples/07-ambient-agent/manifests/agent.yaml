@@ -22,7 +22,7 @@ spec:
         karchistrate-workloads example 07-ambient-agent: woken by an event on a Kafka
         topic, answers with a first triage of the alert.
       modelConfig:
-        name: shared-openai
+        name: shared-default
         namespace: kagent
       systemPrompt: |
         You are triage-agent, an example agent of the Karchistrate platform. No person is

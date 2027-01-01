@@ -45,6 +45,7 @@ infrastructure/environments/kind/applicationsets/**    pin     all
 infrastructure/environments/templates/**               pin     all
 infrastructure/environments/application.yaml.gotmpl    pin     all
 infrastructure/environments/Chart.yaml                 pin     all
+infrastructure/environments/values.yaml                pin     all
 infrastructure/environments/profiles.yaml              pin     argocd
 
 # --- what everything uses ---

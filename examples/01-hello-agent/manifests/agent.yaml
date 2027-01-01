@@ -3,11 +3,12 @@
 # (this namespace's Harness). No tools: it only proves the lifecycle
 # Agent -> Substrate actor template + golden tag -> one actor per session.
 #
-# The model is the platform's shared ModelConfig kagent/shared-openai
-# (allowedNamespaces: All, bounded by kagent's watch list). The OpenAI key never
+# The model is the platform's shared ModelConfig kagent/shared-default
+# (allowedNamespaces: All, bounded by kagent's watch list). Its API key never
 # leaves `kagent`: Substrate's egress gateway injects it, under the atespace's
-# credentialProvider grant (platform substrate values). Anthropic or a local
-# Ollama model would be a local ModelConfig here instead (later examples).
+# credentialProvider grant (platform substrate values). The platform's setting
+# models.default says whether it is Claude or OpenAI. An agent that needs one of
+# them names kagent/shared-anthropic or kagent/shared-openai instead.
 # ---------------------------------------------------------------------------
 apiVersion: api.kagent.dev/v1alpha3
 kind: Agent
@@ -26,7 +27,7 @@ spec:
         karchistrate-workloads example 01-hello-agent: a minimal declarative agent
         that greets the caller. It has no tools.
       modelConfig:
-        name: shared-openai
+        name: shared-default
         namespace: kagent
       systemPrompt: |
         You are hello-agent, the first example agent of the Karchistrate platform.

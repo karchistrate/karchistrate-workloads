@@ -27,9 +27,10 @@ Prerequisites:
   [quickstart](https://github.com/karchistrate/karchistrate-platform/blob/main/QUICKSTART.md);
 * `kubectl`, `jq` and `git`;
 * the karchistrate-platform clone next to this one, because some helpers call its scripts;
-* for the examples with an agent (`01` to `08`): kagent with an OpenAI key. Export `OPENAI_API_KEY` before
-  `quickstart.sh up`, or add it later with `scripts/bootstrap/deploy-kagent.sh kind` in the platform clone. The
-  agents' answers cost a little on your OpenAI account.
+* for the examples with an agent (`01` to `08`): kagent with the API key of the platform's default model provider. That is Claude: export
+  `ANTHROPIC_API_KEY` before `quickstart.sh up`, or add it later with `scripts/bootstrap/deploy-kagent.sh kind` in the
+  platform clone. With the platform's setting `models.default: openai` it is `OPENAI_API_KEY`. The agents' answers cost a
+  little on your account there.
 
 No GitHub token is needed. An example that needs more says so in its own README.
 
@@ -131,7 +132,8 @@ systemctl --user enable --now karchistrate-fresh-run.timer   # every week, Satur
   12 GiB for Docker with `FRESH_PRODUCTS=keycloak`, the smallest, or 17 GiB with the default. The platform's
   `kind/scripts/quickstart.sh products` lists the products and profiles.
 * **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which products each one needs. The smallest
-  cluster is enough for `argocd` and `00-smoke`. The examples with an agent also need `OPENAI_API_KEY`. The run says what it leaves out.
+  cluster is enough for `argocd` and `00-smoke`. The examples with an agent also need the key of the platform's default
+  provider, `ANTHROPIC_API_KEY` today. The run says what it leaves out.
 * **It checks the bootstrap too:** no step ended with a warning, every product has its ApplicationSet, and the seeded
   administrator can sign in to Argo CD with Keycloak.
 * **It never touches another cluster.** If this machine has a kind cluster `karchistrate` that it didn't create, it doesn't start.

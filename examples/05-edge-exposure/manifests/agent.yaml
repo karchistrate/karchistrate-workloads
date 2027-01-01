@@ -20,7 +20,7 @@ spec:
         karchistrate-workloads example 05-edge-exposure: a minimal agent that clients
         outside the cluster reach through the edge gateway. It has no tools.
       modelConfig:
-        name: shared-openai
+        name: shared-default
         namespace: kagent
       systemPrompt: |
         You are edge-agent, an example agent of the Karchistrate platform. Clients

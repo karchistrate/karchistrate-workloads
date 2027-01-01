@@ -42,7 +42,7 @@ spec:
         karchistrate-workloads example 02-mcp-actor-jwt: reads a small notebook through
         an MCP server that authorizes the agent's own identity.
       modelConfig:
-        name: shared-openai
+        name: shared-default
         namespace: kagent
       systemPrompt: |
         You are notes-agent, an example agent of the Karchistrate platform.
