@@ -152,7 +152,7 @@ do whatever the token allows. The gateway limits where a credential goes, not wh
   ok   the user's sessions have actors
   ok   their compiled definitions don't contain the token
   ok   nor does the worker pod's log, with the logs of every sandbox so far
-    outside the cluster: api.openai.com, dummyjson.com
+    outside the cluster: api.anthropic.com, dummyjson.com
   ok   their egress policy has the probe's rule, and no other outside site but the model
 ==> All checks passed.
 ```

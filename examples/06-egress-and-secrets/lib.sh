@@ -21,8 +21,16 @@ ex_require base64 curl jq sha256sum yq
 AGENT="account-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
 EGRESS_POLICY="dummyjson"
-# Origin of ModelConfig kagent/shared-openai, which kagent grants on its own.
-MODEL_HOST="api.openai.com"
+# model_host: where the platform's shared model is, which kagent grants on its own. The platform's setting models.default decides.
+model_host() {
+  local provider
+  provider="$(kubectl -n kagent get modelconfigs.api.kagent.dev shared-default -o jsonpath='{.spec.provider}')" || return 1
+  case "$provider" in
+    Anthropic) echo api.anthropic.com ;;
+    OpenAI) echo api.openai.com ;;
+    *) echo "    unknown provider of ModelConfig kagent/shared-default: $provider" >&2; return 1 ;;
+  esac
+}
 # curl 8.24.0 (amd64 + arm64): the probe actors and the plain probe pod.
 CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 

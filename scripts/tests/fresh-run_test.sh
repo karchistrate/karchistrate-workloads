@@ -10,9 +10,9 @@ trap 'rm -rf "$TMP"' EXIT
 STATE="$TMP/state"
 export HOME="$TMP/home" FRESH_DIR="$TMP/fresh" XDG_STATE_HOME="$TMP/logs" FRESH_PORTS=1
 export CLOUDFLARE_API_TOKEN=owner KIND_PUBLIC_TLS=1 KUBECONFIG="$TMP/live-cluster" GHCR_TOKEN=owner
-unset FRESH_REF FRESH_KEEP FRESH_DRY_RUN FRESH_WITHOUT FRESH_PRODUCTS FRESH_WAIT OPENAI_API_KEY EX_LOCK_HOLDER
+unset FRESH_REF FRESH_KEEP FRESH_DRY_RUN FRESH_WITHOUT FRESH_PRODUCTS FRESH_WAIT ANTHROPIC_API_KEY OPENAI_API_KEY EX_LOCK_HOLDER
 RUN="$FRESH_DIR/run"
-mkdir -p "$HOME" "$TMP/bin" "$TMP/work/scripts/weekly" "$TMP/platform/kind/scripts" "$TMP/platform/scripts/staging" "$FRESH_DIR"
+mkdir -p "$HOME" "$TMP/bin" "$TMP/work/scripts/weekly" "$TMP/platform/kind/scripts" "$TMP/platform/scripts/"{staging,lib} "$FRESH_DIR"
 stub() { { printf '#!/usr/bin/env bash\nSTATE=%q RUN=%q\n' "$STATE" "$RUN"; cat; } >"$1"; chmod +x "$1"; }
 
 stub "$TMP/bin/docker" <<'END'
@@ -74,6 +74,9 @@ stub "$TMP/platform/scripts/staging/render-apps.sh" <<'END'
 [[ "$1 $2" == "sets kind" && "$(yq '.applicationSets.products[0]' "$3")" == light ]] || exit 1
 printf -- '---\nmetadata: {name: kind-%s}\n' keycloak kagent
 END
+stub "$TMP/platform/scripts/lib/settings.sh" <<'END'
+[[ "$*" == "setting models.default" ]] && cat "$STATE/provider"
+END
 cp "$REPO/scripts/"{fresh-run,run-lib}.sh "$TMP/work/scripts/"
 cp "$REPO/scripts/weekly/report.py" "$TMP/work/scripts/weekly/"
 cp -R "$REPO/scripts/fresh" "$TMP/work/scripts/"
@@ -96,7 +99,7 @@ fail() { echo "  FAIL $1" >&2; cat "$TMP/output" >&2; cat "$STATE/calls" "$STATE
 fresh() {
   rm -rf "$STATE" "$RUN" "$XDG_STATE_HOME"; mkdir -p "$STATE"; : >"$TMP/output"; : >"$STATE/calls"
   echo https://0.0.0.0:6443 >"$STATE/server"; echo 0 >"$STATE/up-rc"; echo 0 >"$STATE/verify-rc"
-  printf 'keycloak\nkagent\n' >"$STATE/applicationsets"
+  printf 'keycloak\nkagent\n' >"$STATE/applicationsets"; echo anthropic >"$STATE/provider"
 }
 expect_exit() { # <exit code> <description> [argument...]
   local want="$1" description="$2" rc=0; shift 2
@@ -120,12 +123,20 @@ nothing_left
 ! grep -qE 'owner|live-cluster|^ARGOCD_TARGET_REVISION' "$STATE/env" || fail "the caller's environment got through"
 grep -qx "HOME=$RUN/home" "$STATE/env" && grep -qx "KUBECONFIG=$RUN/home/.kube/config_kind" "$STATE/env" || fail "its own HOME"
 echo "  ok   it gets no token, no kubeconfig and no HOME of the caller"
-says "01-hello-agent: no openai-key"
-says "07-ambient-agent: no kafka argo-workflows openai-key"
+says "01-hello-agent: no model-key"
+says "07-ambient-agent: no kafka argo-workflows model-key"
 
 fresh
-OPENAI_API_KEY=key expect_exit 0 "with a key for the model, the examples with an agent run too"
-grep -qx 'verify-all --only argocd,00-smoke,01-hello-agent,02-mcp-actor-jwt,03-per-user-tools,05-edge-exposure,06-egress-and-secrets' "$STATE/calls" || fail "the suites"
+ANTHROPIC_API_KEY=key expect_exit 0 "with the key of the default provider, the examples with an agent run too"
+agents_ran() { grep -qx 'verify-all --only argocd,00-smoke,01-hello-agent,02-mcp-actor-jwt,03-per-user-tools,05-edge-exposure,06-egress-and-secrets' "$STATE/calls"; }
+agents_ran || fail "the suites"
+grep -qx ANTHROPIC_API_KEY=key "$STATE/env" || fail "the platform doesn't get the key"
+fresh
+OPENAI_API_KEY=key expect_exit 0 "with only the key of another provider, they don't"
+! agents_ran || fail "the suites"
+fresh; echo openai >"$STATE/provider"
+OPENAI_API_KEY=key expect_exit 0 "unless the platform's default is that provider"
+agents_ran || fail "the suites"
 
 fresh; echo '==> WARNING: seeding '"'keycloak'"' failed; secret-host' >"$STATE/warnings"
 expect_exit 1 "a step of the bootstrap that only warned fails the run"

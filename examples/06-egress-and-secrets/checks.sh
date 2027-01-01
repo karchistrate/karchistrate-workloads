@@ -66,11 +66,12 @@ no_token_in() { # <file> [text the file must contain, so an empty or wrong file 
 # policy_grants_only_site <file> <expected policy JSON>: an actor's egress policy contains
 # the expected rules as they are. Of its other rules, only the model's is outside the cluster.
 policy_grants_only_site() {
-  local outside
+  local outside model
+  model="$(model_host)" || return 1
   outside="$(jq -r '[.rules[] | (.http // .https // .tlsPassthrough).hostnames[]] | unique[]
     | select(endswith(".svc.cluster.local") or endswith(".svc") | not)' "$1")" || return 1
   echo "    outside the cluster: ${outside//$'\n'/, }" >&2
-  jq -e --argjson want "$2" --arg model "$MODEL_HOST" --arg outside "$outside" '
+  jq -e --argjson want "$2" --arg model "$model" --arg outside "$outside" '
       def norm: walk(if type == "object" and has("header") then .header |= ascii_downcase else . end);
       ([.rules[] | norm] as $have | all($want.rules[] | norm; . as $r | any($have[]; . == $r)))
       and (($outside | split("\n")) - [$model, ($want.rules[].https.hostnames[])] == [])' "$1" >/dev/null

@@ -21,7 +21,9 @@
 #   FRESH_DRY_RUN     1: print the issue, don't post it. Always so for a branch
 #   FRESH_WAIT        seconds for the Applications to become healthy after the bootstrap (1800)
 #   FRESH_DIR         everything it writes, except the logs (~/.local/state/karchistrate/fresh)
-#   OPENAI_API_KEY    optional: without it, the examples with an agent don't run
+#   ANTHROPIC_API_KEY, OPENAI_API_KEY
+#                     optional. Without the key of the platform's default provider (its setting models.default, Claude
+#                     today), the examples with an agent don't run
 # Exit code: as weekly-run.sh. 75, not now, also if this machine has a cluster of the same name.
 #
 # It can't reach another cluster. Everything runs without your environment and with a HOME of
@@ -81,7 +83,7 @@ isolated() {
     KARCHISTRATE_PLATFORM_DIR="$PLATFORM" FRESH_DIR="$FRESH_DIR"
     # Where the bootstrap waits an hour by default. The seeds wait for the tiers, one after another.
     QUICKSTART_WAIT="$FRESH_WAIT" SEED_NAMESPACE_TIMEOUT=$((FRESH_WAIT + 900)) CNPG_BOOTSTRAP_TIMEOUT=$((FRESH_WAIT + 900)))
-  for name in DOCKER_HOST DOCKER_CONTEXT OPENAI_API_KEY; do
+  for name in DOCKER_HOST DOCKER_CONTEXT ANTHROPIC_API_KEY OPENAI_API_KEY; do
     [[ -z "${!name:-}" ]] || env+=("$name=${!name}")
   done
   # The new cluster's own CA, for curl and openssl.
@@ -197,9 +199,14 @@ sign_in() {
 
 # suites: those whose needs are there (scripts/fresh/needs.map), comma-separated
 suites() {
-  local have name needs need missing chosen="" skipped=""
+  local have name needs need missing provider chosen="" skipped=""
   have=" $(paste -sd' ' <<<"$PRODUCTS") "
-  [[ -z "${OPENAI_API_KEY:-}" ]] || have+="openai-key "
+  provider="$(isolated "$PLATFORM/scripts/lib/settings.sh" setting models.default)" || provider=""
+  case "$provider" in
+    anthropic) [[ -z "${ANTHROPIC_API_KEY:-}" ]] || have+="model-key " ;;
+    openai) [[ -z "${OPENAI_API_KEY:-}" ]] || have+="model-key " ;;
+    *) ex_warn "the platform doesn't say which provider is the default, so no agent is tested" ;;
+  esac
   while read -r name needs; do
     [[ -n "$name" && "$name" != "#"* ]] || continue
     missing=""

@@ -6,7 +6,8 @@
   `kagent` (platform [ADR 0008](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/adr/0008-kagent-agents-in-application-namespaces.md)).
 * **Agent → Substrate actor lifecycle.** The Agent compiles to a Substrate actor template and a golden-snapshot tag in
   atespace `ex-01-hello-agent`; each conversation (kagent session) runs as an actor `session-<id>` there, on this
-  example's own gVisor worker pod. The model is the platform's shared `kagent/shared-openai`: the OpenAI key stays in
+  example's own gVisor worker pod. The model is the platform's shared `kagent/shared-default`, Claude or OpenAI as the
+  platform's setting `models.default` says: its API key stays in
   `kagent` and Substrate's egress gateway injects it.
 * **Clean teardown.** No actor, actor template, tag, worker pod, Keycloak user or labelled object survives
   `teardown.sh`.
@@ -25,7 +26,7 @@ flowchart LR
   ctrl -->|actor template + golden tag| ate[(Substrate atespace<br/>ex-01-hello-agent)]
   user[verify.sh as the user<br/>invoke-agent-as.sh] -->|A2A SendMessage| ctrl
   ctrl -->|session actor on the worker pod| ate
-  ate -->|egress gateway injects the key<br/>shared-openai| llm[OpenAI]
+  ate -->|egress gateway injects the key<br/>shared-default| llm[Claude or OpenAI]
 ```
 
 ## Run

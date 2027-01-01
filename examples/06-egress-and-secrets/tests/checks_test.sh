@@ -64,8 +64,10 @@ RULES="$(egress_policy)"
 passes "the policy names the Secret that deploy.sh fills" test \
   "$(jq -r '.rules[0].https.effects.replaceHeaders[0].credentialUri' <<<"$RULES")" = "ate-secret://k8s.io/default/$EX_NAMESPACE/$SITE_SECRET/token"
 passes "and the site the token is for" test "$(jq -c '[.rules[].https.hostnames[]]' <<<"$RULES")" = "[\"$SITE_HOST\"]"
+model_host() { echo api.anthropic.com; } # no cluster to ask
 with() { jq -c "$1" <<<"$RULES" >"$TMP/policy"; policy_grants_only_site "$TMP/policy" "$RULES"; }
 passes "the Agent's policy may add its model and in-cluster origins" with \
-  '.rules += [{https: {hostnames: ["api.openai.com"]}}, {http: {hostnames: ["kagent-controller.kagent-system.svc.cluster.local"]}}]'
-fails "but not another outside site" with '.rules += [{tlsPassthrough: {hostnames: ["example.com"]}}]'
+  '.rules += [{https: {hostnames: ["api.anthropic.com"]}}, {http: {hostnames: ["kagent-controller.kagent-system.svc.cluster.local"]}}]'
+fails "but not another provider's" with '.rules += [{https: {hostnames: ["api.openai.com"]}}]'
+fails "nor another outside site" with '.rules += [{tlsPassthrough: {hostnames: ["example.com"]}}]'
 fails "and its rule for the site must be the probe's" with 'del(.rules[0].https.effects)'
