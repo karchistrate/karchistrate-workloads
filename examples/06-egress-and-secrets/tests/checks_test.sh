@@ -64,6 +64,7 @@ RULES="$(egress_policy)"
 passes "the policy names the Secret that deploy.sh fills" test \
   "$(jq -r '.rules[0].https.effects.replaceHeaders[0].credentialUri' <<<"$RULES")" = "ate-secret://k8s.io/default/$EX_NAMESPACE/$SITE_SECRET/token"
 passes "and the site the token is for" test "$(jq -c '[.rules[].https.hostnames[]]' <<<"$RULES")" = "[\"$SITE_HOST\"]"
+# shellcheck disable=SC2329  # the checks call it
 model_host() { echo api.anthropic.com; } # no cluster to ask
 with() { jq -c "$1" <<<"$RULES" >"$TMP/policy"; policy_grants_only_site "$TMP/policy" "$RULES"; }
 passes "the Agent's policy may add its model and in-cluster origins" with \
@@ -71,3 +72,23 @@ passes "the Agent's policy may add its model and in-cluster origins" with \
 fails "but not another provider's" with '.rules += [{https: {hostnames: ["api.openai.com"]}}]'
 fails "nor another outside site" with '.rules += [{tlsPassthrough: {hostnames: ["example.com"]}}]'
 fails "and its rule for the site must be the probe's" with 'del(.rules[0].https.effects)'
+
+HEADER='[ex-06 -> ex-06/account-agent] TASK_STATE_COMPLETED'
+file answer <<<"$HEADER"
+passes "an empty answer from Claude is recognized" claude_gave_no_answer "$TMP/answer"
+file answer <<<"$HEADER"$'\n\n  '
+passes "also with blank lines" claude_gave_no_answer "$TMP/answer"
+file answer <<<"$HEADER"$'\n'"SCAN $(sha256 "$TOKEN")"
+fails "an answer with a result isn't empty" claude_gave_no_answer "$TMP/answer"
+file answer <<<"$HEADER"$'\n'"I can't run this."
+fails "nor is one in words" claude_gave_no_answer "$TMP/answer"
+file answer <<<"${HEADER/COMPLETED/FAILED}"
+fails "a failed turn isn't an answer" claude_gave_no_answer "$TMP/answer"
+file answer </dev/null
+fails "nor is no output at all" claude_gave_no_answer "$TMP/answer"
+file answer <<<"$HEADER"
+# shellcheck disable=SC2329  # the checks call it
+model_host() { echo api.openai.com; }
+fails "an empty answer from another model still counts as a failure" claude_gave_no_answer "$TMP/answer"
+model_host() { return 1; }
+fails "and so does one from an unknown model" claude_gave_no_answer "$TMP/answer"

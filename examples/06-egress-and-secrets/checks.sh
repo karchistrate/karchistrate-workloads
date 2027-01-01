@@ -58,6 +58,14 @@ scan_clean() {
 }
 # scan_lines <file>: the SCAN lines of a model's reply, whatever it put around them.
 scan_lines() { grep -oE 'SCAN ([0-9a-f]{64}|done)' "$1" || true; }
+# claude_gave_no_answer <file>: the default model is Claude, and its reply has nothing after the
+# line with the state. Anthropic's safeguards refuse the scan, and kagent reports that as a
+# completed turn without text.
+# TODO: remove this and its use in verify.sh once Claude runs the scan, or kagent reports the refusal.
+claude_gave_no_answer() {
+  [[ "$(model_host)" == api.anthropic.com ]] && [[ "$(head -1 "$1")" == *TASK_STATE_COMPLETED* ]] \
+    && ! tail -n +2 "$1" | grep -q '[^[:space:]]'
+}
 # mentions_token <file>: also its signature alone, the part that makes it a credential.
 mentions_token() { grep -qF -e "$TOKEN" -e "${TOKEN##*.}" "$1"; }
 no_token_in() { # <file> [text the file must contain, so an empty or wrong file fails]
