@@ -6,10 +6,8 @@
 #
 #   Keycloak  realm role polaris-<app>-<role> (Polaris maps a `polaris-*` entry of
 #             the token's `groups` claim to PRINCIPAL_ROLE:<app>-<role>), granted to
-#             each client's service account and mapped into that client's tokens by
-#             a client-level scope mapping and a client-level `groups` mapper
-#             (operator clients have fullScopeAllowed false; the shared
-#             microprofile-jwt scope stays untouched)
+#             each client's service account and mapped to that client, whose tokens
+#             also get the audience `polaris` (karchistrate-platform ADR 0020)
 #   Polaris   principal role and catalog role <app>-<role>, with grants on the
 #             namespace only, and a principal service-account-<app>-<client> per
 #             client (Polaris principals are the Keycloak preferred_username)
@@ -104,44 +102,16 @@ _ex_polaris_run() {
   [[ "$phase" == Succeeded ]]
 }
 
-# _ex_kc_client_uuid <clientId>: Keycloak's internal id of the client.
-_ex_kc_client_uuid() {
-  ex_kcadm get clients -r "$EX_KC_REALM" -q "clientId=$1" --fields id,clientId \
-    | jq -r --arg c "$1" '.[] | select(.clientId == $c) | .id' | head -1
-}
-
-# _ex_kc_groups_mapper <client uuid> <clientId>: the client's own `groups` claim
-# (realm roles, filtered by its scope mappings). Requesting microprofile-jwt isn't
-# enough: Keycloak applies a client scope with role scope mappings only to a subject
-# holding one of those roles, and these service accounts hold only polaris-<app>-*.
-_ex_kc_groups_mapper() {
-  local cid="$1" client="$2"
-  if ! ex_kcadm get "clients/$cid/protocol-mappers/models" -r "$EX_KC_REALM" \
-       | jq -e 'any(.[]; .name == "groups")' >/dev/null; then
-    ex_kcadm create "clients/$cid/protocol-mappers/models" -r "$EX_KC_REALM" -b '{
-      "name": "groups", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-realm-role-mapper",
-      "config": {"claim.name": "groups", "multivalued": "true", "jsonType.label": "String",
-                 "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true",
-                 "userinfo.token.claim": "false"}}' >/dev/null
-  fi
-  ex_ok "$client's tokens carry its realm roles in \`groups\` (Polaris' principal-role claim)"
-}
-
 ex_polaris_apply() {
-  local ns="$1" grant role clients client cid rid; shift
+  local ns="$1" grant role clients client; shift
   for grant in "$@"; do
     read -r role clients <<<"$grant"
     role="${role%%:*}"
     ex_kc_role_ensure "$(ex_polaris_realm_role "$role")" "Polaris principal role $(ex_polaris_role "$role") (example $EX_NAME)"
-    rid="$(ex_kcadm get "roles/$(ex_polaris_realm_role "$role")" -r "$EX_KC_REALM" --fields id | jq -r .id)"
     for client in $clients; do
       ex_kc_sa_grant "$EX_APP-$client" "$(ex_polaris_realm_role "$role")"
-      cid="$(_ex_kc_client_uuid "$EX_APP-$client")"
-      [[ -n "$cid" ]] || ex_die "Keycloak client $EX_APP-$client not found."
-      ex_kcadm create "clients/$cid/scope-mappings/realm" -r "$EX_KC_REALM" \
-        -b "[{\"id\": \"$rid\", \"name\": \"$(ex_polaris_realm_role "$role")\"}]" >/dev/null
-      ex_ok "$(ex_polaris_realm_role "$role") mapped into $EX_APP-$client's tokens"
-      _ex_kc_groups_mapper "$cid" "$EX_APP-$client"
+      ex_kc_role_to_token "$(ex_polaris_realm_role "$role")" "$EX_APP-$client"
+      ex_kc_client_audience "$EX_APP-$client" polaris
     done
   done
   _ex_polaris_run apply "$(_ex_polaris_plan "$ns" "$@")" | sed 's/^/    polaris: /' >&2 \

@@ -48,7 +48,7 @@ tokens_differ() {
   done
   claims alice | jq -e --arg a "$AUDIENCE" --arg r "$ROLE" '.aud == $a and (.groups | index($r))' >/dev/null \
     && claims bob | jq -e --arg a "$AUDIENCE" --arg r "$ROLE" '.aud == $a and (.groups | index("kagent-user") and (index($r) | not))' >/dev/null \
-    && claims kagent | jq -e --arg r "$ROLE" '.aud == "kagent" and (.groups | index($r))' >/dev/null
+    && claims kagent | jq -e --arg r "$ROLE" '.aud == "agentgateway" and (.groups | index($r))' >/dev/null
 }
 sessions() { ex_kagent_sessions "$(username "$1")" "$(user_password "$1")" list "$AGENT_REF" | wc -l; }
 one_more_session() { [[ "$(sessions alice)" == "$((ALICE_BEFORE + 1))" ]]; }

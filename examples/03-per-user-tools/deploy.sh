@@ -19,8 +19,8 @@ ex_log "Realm roles, one per capability, and the groups that grant them"
 ex_kc_login
 ex_kc_role_ensure "$READER_ROLE" "Example $EX_NAME: may read the team notebook."
 ex_kc_role_ensure "$WRITER_ROLE" "Example $EX_NAME: may read and write the team notebook."
-ex_kc_role_to_token "$READER_ROLE"
-ex_kc_role_to_token "$WRITER_ROLE"
+ex_kc_role_to_token "$READER_ROLE" kagent
+ex_kc_role_to_token "$WRITER_ROLE" kagent
 ex_kc_group_ensure "$READERS" "$READER_ROLE"
 ex_kc_group_ensure "$WRITERS" "$WRITER_ROLE"
 

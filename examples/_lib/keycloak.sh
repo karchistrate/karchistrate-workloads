@@ -13,10 +13,11 @@
 #   ex_kc_role_ensure <role> [description]   create a realm role if missing
 #   ex_kc_role_delete <role>                 delete a realm role if present
 #   ex_kc_role_exists <role>                 exit 0 if the realm role exists
-#   ex_kc_role_to_token <role>               let the role reach the `groups` claim of tokens:
+#   ex_kc_role_to_token <role> <clientId...> let the role reach the `groups` claim of the
+#                                            tokens of these clients, and of no other:
 #                                            operator-created clients have
-#                                            fullScopeAllowed=false, so a role that scope
-#                                            microprofile-jwt doesn't map is left out
+#                                            fullScopeAllowed=false, so a role that isn't
+#                                            mapped is left out (karchistrate-platform ADR 0020)
 #   ex_kc_group_ensure <group> <role...>     create a realm group that grants realm roles
 #   ex_kc_group_delete <group>               delete a realm group if present
 #   ex_kc_sa_grant <clientId> <role...>      grant realm roles to a client's service account
@@ -94,14 +95,16 @@ ex_kc_role_delete() {
 }
 
 ex_kc_role_to_token() {
-  local role="$1" scope
-  scope="$(ex_kcadm get client-scopes -r "$EX_KC_REALM" --fields id,name \
-    | jq -r '.[] | select(.name == "microprofile-jwt") | .id')"
-  [[ -n "$scope" ]] || ex_die "client scope microprofile-jwt not found in realm $EX_KC_REALM."
-  # Adding a mapping that exists is a no-op. Deleting the role removes it.
-  ex_kcadm get "roles/$role" -r "$EX_KC_REALM" | jq -c '[.]' \
-    | ex_kcadm create "client-scopes/$scope/scope-mappings/realm" -r "$EX_KC_REALM" -f - >/dev/null
-  ex_ok "realm role $role reaches the groups claim"
+  local role="$1" client cid json; shift
+  (( $# )) || ex_die "ex_kc_role_to_token $role: no client given."
+  json="$(ex_kcadm get "roles/$role" -r "$EX_KC_REALM" | jq -c '[{id, name}]')"
+  for client in "$@"; do
+    cid="$(ex_kc_client_id "$client")"
+    [[ -n "$cid" ]] || ex_die "client $client not found in realm $EX_KC_REALM."
+    # Adding a mapping that exists is a no-op. Deleting the role removes it.
+    ex_kcadm create "clients/$cid/scope-mappings/realm" -r "$EX_KC_REALM" -b "$json" >/dev/null
+    ex_ok "realm role $role reaches the groups claim of client $client"
+  done
 }
 
 # _ex_kc_group_id <group>: the id of a top-level realm group, empty if absent.

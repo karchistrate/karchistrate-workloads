@@ -98,7 +98,7 @@ ntfy_secrets_ensure() {
 # approver_role_ensure: the realm role, its way into the token, and its group.
 approver_role_ensure() {
   ex_kc_role_ensure "$APPROVER_ROLE" "Example $EX_NAME: may approve or reject an agent's request."
-  ex_kc_role_to_token "$APPROVER_ROLE"
+  ex_kc_role_to_token "$APPROVER_ROLE" argo-workflows
   ex_kc_group_ensure "$APPROVERS" "$APPROVER_ROLE"
 }
 

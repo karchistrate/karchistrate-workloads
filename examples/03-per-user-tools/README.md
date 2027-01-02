@@ -56,8 +56,9 @@ It can't delete your own sessions with this agent, so delete those in the UI fir
 | neither (bob) | | none: 403 |
 
 * **A new realm role doesn't reach the token by itself.** Operator-created clients such as `kagent` have
-  `fullScopeAllowed=false`. Unless client scope `microprofile-jwt` maps the role, it is missing from the `groups`
-  claim, and everyone gets a 403. `deploy.sh` adds the mapping (`ex_kc_role_to_token`).
+  `fullScopeAllowed=false`. Unless the role is mapped to the client, it is missing from the `groups` claim of its
+  tokens, and everyone gets a 403. `deploy.sh` adds the mapping to `kagent` (`ex_kc_role_to_token`), so no other
+  client gets the role.
 * **A change counts from the next token.** `verify.sh` makes Alice a writer and takes it back, signing her in again each
   time. A token she already has keeps its rights until it expires (Keycloak's default: 5 minutes).
 
@@ -73,9 +74,9 @@ A call without them is refused. `cargo test` in `team-notes/` runs its tests.
 In OAuth, *on-behalf-of* means that a middle tier **exchanges** the user's token for a new one, meant for the next
 service only. Here the agent **forwards the same token**:
 
-* **The audience is wrong on purpose.** The token was issued for the kagent UI (`aud=kagent`). It works here only
-  because the platform's Gateway-wide policy doesn't check the audience yet (AUTH.md §7). `verify.sh` checks this, so
-  the day the platform pins an audience, that check reports it.
+* **The token is meant for the gateway, and not for this server.** `aud=agentgateway` is the audience of every route
+  there, so the same token also opens the other MCP servers that Alice may use. No other service of the platform takes
+  it (platform ADR 0020). `verify.sh` checks the audience.
 * **The sandbox holds a live user token.** A hijacked agent could send it to anything it can reach that accepts it, with
   all of the user's roles, until it expires. The example limits what leaks further: agentgateway keeps the token, so the
   MCP server never gets one.
@@ -141,7 +142,7 @@ same origin. This agent therefore can't also use the `actorJwt` servers on agent
     alice-again tools/call add_note: 400 …{"code":-32602,"message":"unknown resource"}}
   ok   out of the group, her next token can't write any more
 ==> Passthrough, not OAuth OBO
-  ok   the gateway accepted a token that was issued for kagent (aud=kagent)
+  ok   the token from the kagent UI is only for the gateway (aud=agentgateway)
   ok   the token stays at the gateway; the server gets only the user
 ==> All checks passed.
 ```

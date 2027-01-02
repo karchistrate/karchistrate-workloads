@@ -179,7 +179,7 @@ event_checks() {
   ex_log "Who may start this agent, and what the waker's identity can't do"
   check "no token: 401" answers 401 waker --url "$AGENT_URL" --anonymous
   check "another client of this example: 403" answers 403 lab --url "$AGENT_URL"
-  check "the waker's token on kagent's API: 403" answers 403 waker --url "$GATEWAY_URL/api/agents"
+  check "the waker's token on kagent's API, which is only for its UI: 401" answers 401 waker --url "$GATEWAY_URL/api/agents"
   check "the waker's token on another agent's path: 404" answers 404 waker --url "$GATEWAY_URL/agents/kagent/any-agent"
   check "the waker's token directly on kagent's controller: no connection" \
     answers 0 waker --url "http://kagent-controller.kagent-system.svc.cluster.local:8083/agents/$AGENT_REF"
