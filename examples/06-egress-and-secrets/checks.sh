@@ -64,7 +64,7 @@ scan_lines() { grep -oE 'SCAN ([0-9a-f]{64}|done)' "$1" || true; }
 # TODO: remove this and its use in verify.sh once Claude runs the scan, or kagent reports the refusal.
 claude_gave_no_answer() {
   [[ "$(model_host)" == api.anthropic.com ]] && [[ "$(head -1 "$1")" == *TASK_STATE_COMPLETED* ]] \
-    && ! tail -n +2 "$1" | grep -q '[^[:space:]]'
+    && ! tail -n +2 "$1" | grep '[^[:space:]]' >/dev/null
 }
 # mentions_token <file>: also its signature alone, the part that makes it a credential.
 mentions_token() { grep -qF -e "$TOKEN" -e "${TOKEN##*.}" "$1"; }

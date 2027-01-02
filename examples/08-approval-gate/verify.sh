@@ -49,7 +49,7 @@ agent_asks() {
     >"$TMP/reply" || { cat "$TMP/reply" >&2; return 1; }
   sed 's/^/    /' "$TMP/reply" >&2
   [[ "$(head -1 "$TMP/reply")" == *TASK_STATE_COMPLETED* ]] || return 1
-  AGENT_REQUEST="$(grep -oE "$TEMPLATE-[0-9a-f]{20}" "$TMP/reply" | head -1)"
+  AGENT_REQUEST="$(grep -oE "$TEMPLATE-[0-9a-f]{20}" "$TMP/reply" | sed -n 1p)"
   [[ -n "$AGENT_REQUEST" ]] || { AGENT_REQUEST=none; note "the reply names no request"; return 1; }
   wait_until 120 asks "$AGENT_REQUEST" && json="$(workflow "$AGENT_REQUEST")" || return 1
   AGENT_TITLE="$(jq -r '.spec.arguments.parameters[] | select(.name == "title") | .value' <<<"$json")"

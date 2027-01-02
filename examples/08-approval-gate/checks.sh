@@ -74,7 +74,7 @@ sign_in() { # <asker|approver>: Keycloak's login form, then argo-server's sessio
   local jar="$TMP/$1.jar" page action
   : >"$jar"
   page="$(argo_curl -L -c "$jar" -b "$jar" "$ARGO_UI/oauth2/redirect?redirect=$ARGO_PATH/workflows")" || return 1
-  action="$(grep -o '<form[^>]*action="[^"]*"' <<<"$page" | head -1 | sed -E 's/.*action="([^"]*)".*/\1/; s/&amp;/\&/g')"
+  action="$(grep -o '<form[^>]*action="[^"]*"' <<<"$page" | sed -n 1p | sed -E 's/.*action="([^"]*)".*/\1/; s/&amp;/\&/g')"
   [[ -n "$action" ]] || { note "no Keycloak login form behind $ARGO_UI"; return 1; }
   argo_curl -L -c "$jar" -b "$jar" -o /dev/null "$action" --data-urlencode "username=$(username "$1")" \
     --data-urlencode "password=$(user_password "$1")" -d credentialId= || return 1

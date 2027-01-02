@@ -44,7 +44,7 @@ _ex_oidc_curl() {
 
 # _ex_oidc_form <page>: the URL its first form posts to, empty if there is none.
 _ex_oidc_form() {
-  grep -o '<form[^>]*action="[^"]*"' <<<"$1" | head -1 | sed -E 's/.*action="([^"]*)".*/\1/; s/&amp;/\&/g' || true
+  grep -o '<form[^>]*action="[^"]*"' <<<"$1" | sed -n 1p | sed -E 's/.*action="([^"]*)".*/\1/; s/&amp;/\&/g' || true
 }
 
 ex_oidc_browser() {

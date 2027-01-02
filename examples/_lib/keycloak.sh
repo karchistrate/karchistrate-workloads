@@ -56,9 +56,11 @@ _EX_KC_POD=""
 
 ex_kc_login() {
   [[ -n "$_EX_KC_POD" ]] && return 0
+  # Here and in all pipes of these scripts, the last command reads everything: with pipefail, one that stops early
+  # (awk's exit, head, grep -q) can end the script with 141, because the command before it still writes.
   _EX_KC_POD="$(kubectl -n "$EX_KC_NAMESPACE" get pods -l app.kubernetes.io/name=keycloak \
     -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' \
-    | awk '$2=="True"{print $1; exit}')"
+    | awk '$2 == "True" && !n++ {print $1}')"
   [[ -n "$_EX_KC_POD" ]] || ex_die "no Ready Keycloak pod in namespace $EX_KC_NAMESPACE."
   local user password
   user="$(kubectl -n "$EX_KC_NAMESPACE" get secret keycloak-bootstrap-admin -o jsonpath='{.data.username}' | base64 -d)"
@@ -114,7 +116,7 @@ ex_kc_role_to_token() {
 # _ex_kc_group_id <group>: the id of a top-level realm group, empty if absent.
 _ex_kc_group_id() {
   ex_kcadm get groups -r "$EX_KC_REALM" --fields id,name \
-    | jq -r --arg g "$1" '.[] | select(.name == $g) | .id' | head -1
+    | jq -r --arg g "$1" '.[] | select(.name == $g) | .id' | sed -n 1p
 }
 
 ex_kc_group_ensure() {
@@ -149,7 +151,7 @@ ex_kc_sa_grant() {
 }
 
 ex_kc_client_id() {
-  ex_kcadm get clients -r "$EX_KC_REALM" -q "clientId=$1" --fields id --format csv --noquotes | head -1
+  ex_kcadm get clients -r "$EX_KC_REALM" -q "clientId=$1" --fields id --format csv --noquotes | sed -n 1p
 }
 
 ex_kc_client_wait() {
@@ -210,7 +212,7 @@ ex_kc_example_groups() {
 }
 
 ex_kc_user_id() {
-  ex_kcadm get users -r "$EX_KC_REALM" -q "username=$1" -q exact=true --fields id --format csv --noquotes | head -1
+  ex_kcadm get users -r "$EX_KC_REALM" -q "username=$1" -q exact=true --fields id --format csv --noquotes | sed -n 1p
 }
 
 ex_kc_user_ensure() {

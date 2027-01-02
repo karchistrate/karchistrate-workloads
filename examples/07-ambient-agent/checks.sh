@@ -71,11 +71,11 @@ pipeline_ready() {
 DUPLICATE="dup-$RUN_ID"
 an_event_wakes_the_agent() {
   publish "$DUPLICATE" --copies 2 && wait_logged "$DUPLICATE" completed 1 330 || return 1
-  logged "$DUPLICATE" completed | head -1 | jq -r '"    task \(.task_id) after \(.ms) ms: \(.reply | gsub("\n"; " | "))"' >&2
+  logged "$DUPLICATE" completed | sed -n 1p | jq -r '"    task \(.task_id) after \(.ms) ms: \(.reply | gsub("\n"; " | "))"' >&2
 }
 # The reply repeats the event's id, which only this event carried.
 the_reply_is_about_the_event() {
-  logged "$DUPLICATE" completed | head -1 | jq -e --arg id "$DUPLICATE" '.reply | contains($id)' >/dev/null
+  logged "$DUPLICATE" completed | sed -n 1p | jq -e --arg id "$DUPLICATE" '.reply | contains($id)' >/dev/null
 }
 # Two records, two calls, one task. That kagent started one run is verify.sh's session count.
 the_copy_got_the_first_run() {
@@ -149,7 +149,7 @@ a_tick_wakes_the_agent() {
   eventsource_delete schedule-now || return 1
   (( ticks >= 2 )) || { echo "    $ticks tick(s) within 180s" >&2; return 1; }
   wait_logged "$SCHEDULED" completed 1 330 || return 1
-  logged "$SCHEDULED" completed | head -1 | jq -r '"    task \(.task_id) after \(.ms) ms: \(.reply | gsub("\n"; " | "))"' >&2
+  logged "$SCHEDULED" completed | sed -n 1p | jq -r '"    task \(.task_id) after \(.ms) ms: \(.reply | gsub("\n"; " | "))"' >&2
 }
 # Different ticks (Argo's ids differ), one task. That kagent started one run is verify.sh's
 # session count.

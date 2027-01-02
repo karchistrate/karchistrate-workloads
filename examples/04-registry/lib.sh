@@ -66,7 +66,7 @@ publisher_end() {
 # registry_route_granted: the platform's policy admits this example's atespace.
 registry_route_granted() {
   kubectl -n agentregistry get agentgatewaypolicies.agentgateway.dev agentregistry-mcp-actors \
-    -o jsonpath='{.spec.traffic.authorization.policy.matchExpressions}' 2>/dev/null | grep -qF "actor/$EX_NAMESPACE/"
+    -o jsonpath='{.spec.traffic.authorization.policy.matchExpressions}' 2>/dev/null | grep -F "actor/$EX_NAMESPACE/" >/dev/null
 }
 
 # user_password: the stored password, empty if the Secret is absent.
