@@ -1,5 +1,5 @@
 # The karchistrate-platform contract this repo targets (platform plan §3.1).
-# The platform publishes contract tags `contract-v1alpha1.N` from Phase 1 on; until then nothing is pinned and the
-# examples rely on the pre-tenancy compromise (platform plan, Phase E).
+# The platform publishes contract tags `contract-v1alpha1.N`. Nothing is pinned yet: the examples' tenant document
+# (examples/_tenants/) needs onDemand, which v1alpha1.7 brings and no tag has so far.
 platform: https://github.com/karchistrate/karchistrate-platform
 contract: none

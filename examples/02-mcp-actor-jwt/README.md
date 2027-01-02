@@ -9,11 +9,14 @@ and [IDENTITIES.md §7.4](https://github.com/karchistrate/karchistrate-platform/
 
 | Layer | Where | What it allows | `verify.sh` shows |
 |---|---|---|---|
-| 1. Agent definition | [agent.yaml](manifests/agent.yaml) `tools` | offers the model `list_notes` | not a security boundary, so the checks go around it |
+| 1. Agent definition | [the agent's values](deploy/envs/kind/values.yaml) `mcpServers` | offers the model `list_notes` | not a security boundary, so the checks go around it |
 | 2. Egress | compiled by kagent, enforced by Substrate | the agentgateway origin, not the server's | the sandbox can't even resolve the server's name |
-| 3. Route | [gateway.yaml](manifests/gateway.yaml) `notes-mcp-actors` | actors of atespace `ex-02-mcp-actor-jwt` with audience `ex-02-notes` | another atespace: 403. Another audience, or no token: 401 |
-| 4. Tools | [gateway.yaml](manifests/gateway.yaml) `notes-mcp-tools` | `list_notes` | `add_note` isn't listed; calling it is refused (400, `-32602`) and never reaches the server |
-| Network | [notes-mcp.yaml](manifests/notes-mcp.yaml) NetworkPolicy | the agentgateway proxy | a pod in the same namespace times out |
+| 3. Route | [the server's values](../02-notes-mcp/deploy/envs/kind/values.yaml), route | actors of atespace `ex-02-mcp-actor-jwt` with audience `ex-02-notes` | another atespace: 403. Another audience, or no token: 401 |
+| 4. Tools | the same values, tools | `list_notes` | `add_note` isn't listed; calling it is refused (400, `-32602`) and never reaches the server |
+| Network | the chart's and the platform's NetworkPolicies | the agentgateway proxy | a pod in the agent's namespace times out |
+
+The example is two units of the tenant: `02-mcp-actor-jwt`, the agent, and [`02-notes-mcp`](../02-notes-mcp/), the server. Both are
+values for a chart of the platform (`platform-agent`, `platform-mcp`), which makes the route, the policies and the NetworkPolicy from them.
 
 Layer 5 (the data store authorizes the caller) doesn't apply: the notebook is in memory. The platform's OpenSearch
 MCP servers show it.
@@ -25,6 +28,8 @@ flowchart LR
   subgraph ns [namespace and atespace ex-02-mcp-actor-jwt]
     actor[notes-agent<br/>session actor, gVisor]
     probe[probe actors<br/>verify.sh only]
+  end
+  subgraph nss [namespace ex-02-notes-mcp]
     srv[notes-mcp<br/>list_notes, add_note]
   end
   actor -->|placeholder| egress[Substrate egress gateway<br/>layer 2: origins<br/>injects the actor JWT]
@@ -37,14 +42,13 @@ flowchart LR
 ## Run
 
 ```bash
-examples/02-mcp-actor-jwt/deploy.sh     # Application + throwaway user; waits until the Agent is Ready
+examples/02-mcp-actor-jwt/deploy.sh     # both units + throwaway user; waits until the Agent is Ready
 examples/02-mcp-actor-jwt/verify.sh     # positive + negative checks (about a minute)
 examples/02-mcp-actor-jwt/teardown.sh   # sessions first, then everything else; zero leftovers
 ```
 
 Needs, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
-`scripts/prereqs/install-kubectl-ate.sh`) and `curl`. The platform must own the namespace `ex-02-mcp-actor-jwt` as a
-kagent agent namespace that also receives `substrate-ca-bundle` (kagent README §3). The throwaway user and your own
+`scripts/prereqs/install-kubectl-ate.sh`) and `curl`. The throwaway user and your own
 users work as in [01-hello-agent](../01-hello-agent/README.md#run).
 
 ## The server
@@ -72,7 +76,7 @@ It is its own Cargo workspace, so changing it doesn't rebuild the images of
   hijacked agent could call the gateway itself.
 * **Nobody can mint an actor JWT by hand.** Substrate issues one only to its egress gateway, for a running actor.
 
-So `verify.sh` starts raw Substrate actors ([probe.sh](probe.sh), no kagent and no model) on this example's worker pool.
+So `verify.sh` starts raw Substrate actors ([probe.sh](probe.sh), no kagent and no model) on the namespace's worker pool.
 They run a [curl script](probe/actor.sh) that ignores the tool list. Because their atespace and audience are free to
 choose, the route is also tested with genuine tokens that it must refuse. They are deleted after each probe, and
 `teardown.sh` removes any that an interrupted run left behind.
@@ -84,8 +88,8 @@ agents different tools, put them in different namespaces.
 
 ```text
 ==> Positive checks
-  ok   Application ex-02-mcp-actor-jwt is Synced/Healthy in project examples
-  ok   the server, its route, policies and the Agent are tracked by ex-02-mcp-actor-jwt
+  ok   both Applications are Synced/Healthy in project tenant-examples
+  ok   the server, its route, policies and the Agent are tracked by their Applications
   ok   agentgateway accepted the route, both backends and both policies
   ok   Agent ex-02-mcp-actor-jwt/notes-agent is Ready (golden snapshot taken)
   ok   the agent answers with a fact only the MCP server knows
@@ -99,7 +103,7 @@ agents different tools, put them in different namespaces.
     write: 400 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"unknown resource"}}
   ok   layer 4: add_note is refused by the gateway (400, -32602)
   ok   layer 4: no add_note call has ever reached the server
-    direct: 000 curl: (6) Could not resolve host: notes-mcp.ex-02-mcp-actor-jwt.svc.cluster.local
+    direct: 000 curl: (6) Could not resolve host: notes-mcp.ex-02-notes-mcp.svc.cluster.local
   ok   layer 2: the server itself is out of the sandbox's reach
   ok   the token stays at the gateway; the server gets only the subject
 ==> Genuine actor JWTs the route must refuse
@@ -118,5 +122,4 @@ agents different tools, put them in different namespaces.
 
 ## kind ↔ EKS
 
-Nothing here is kind-only except the image registry and the worker image's mirror. On EKS the same actor JWTs,
-agentgateway policies and NetworkPolicy apply. Tenant grants (platform Phase 1) replace the admin-applied prereqs.
+Nothing here is kind-only except the overlay. On EKS the same charts, actor JWTs, agentgateway policies and NetworkPolicies apply.

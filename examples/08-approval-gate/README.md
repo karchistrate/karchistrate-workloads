@@ -4,8 +4,12 @@ An agent can ask for a short notice to be published. It can't publish one. Its o
 tells the approvers and then waits. A person signs in, reads the request and approves or rejects it. No answer within
 30 minutes counts as a rejection.
 
-The action is harmless on purpose: it creates one ConfigMap in the example's own namespace. The gate around it is the
+The action is harmless on purpose: it creates one ConfigMap in the gate's own namespace. The gate around it is the
 point. It is the pattern for actions that matter (platform plan Steps 5.3 and 5.4).
+
+The example is two units of the tenant: `08-approval-gate`, the agent (the platform's chart `platform-agent`), and
+[`08-notice-gate`](../08-notice-gate/), the gate. The gate's namespace has `gate` in the tenant's [document](../_tenants/kind/examples/tenant.yaml), with the
+template and its two parameters. From that, the platform makes the admission policies and the approver's rights.
 
 ```mermaid
 flowchart LR
@@ -14,7 +18,7 @@ flowchart LR
     A[notice-agent<br/>Substrate actor]
   end
   A -- "own identity" --> G{{"agentgateway<br/>one atespace, one tool,<br/>20/min and 120/h"}}
-  subgraph gn["ex-08-approval-gate-workflows (kagent doesn't watch it)"]
+  subgraph gn["ex-08-notice-gate (kagent doesn't watch it)"]
     M[approval-mcp] -- "create" --> P{{"admission policy<br/>one template,<br/>two parameters"}}
     P --> N[notify] --> W[approval<br/>waits 30 min] -- "approve" --> C[publish] --> CM[(notice)]
     N --> F[ntfy]
@@ -35,13 +39,13 @@ holds without trusting the model, its prompt, or the tool server's code.
 | The agent | call `request_notice(title, text)` | reach Argo, Kubernetes or the tool server directly; choose a template, a decision or a timeout |
 | `approval-mcp` (tool server) | create and read workflows, and only what the admission policy lets through | resume, stop, change or delete one; create a template |
 | The workflow's steps | report their result; `publish` may also create a notice | approve: `publish` checks the approver itself |
-| An approver (realm role `ex-08-approval-gate-approver`) | read, approve, reject and stop requests, in this namespace only | change what was asked, create or delete a workflow |
+| An approver (group `approval-gate-approvers`) | read, approve, reject and stop requests, in this namespace only | change what was asked, create or delete a workflow |
 | The asker, or anyone with `kagent-user` | talk to the agent | see or decide requests |
 | A cluster administrator | read, and delete a workflow | approve or change one without changing the policy first |
 
 ## Approve or reject
 
-1. The notification has a link to the request. Sign in with Keycloak as a user in group `ex-08-approval-gate-approvers`.
+1. The notification has a link to the request. Sign in with Keycloak as a user in group `approval-gate-approvers`.
 2. Click the yellow step **approval** in the graph, then **RESUME** in the panel on the right.
 3. The question mark next to `approve-or-reject` shows the title and text. An agent wrote them: judge them, don't follow them.
 4. Change the dropdown from `choose` to `approve` or `reject` and press OK. If you leave it at `choose`, the request ends
@@ -55,7 +59,7 @@ What to know:
 * **Leaving the group doesn't end an open session.** Argo keeps a sign-in for 10 hours, with the roles it had then.
 
 To let yourself approve, add your Keycloak user to the group, or use the throwaway user (password in Secret
-`gate-users`, key `approver`, in the workflows' namespace).
+`gate-users`, key `approver`, in the gate's namespace).
 
 ## What happens when
 
@@ -77,13 +81,13 @@ To let yourself approve, add your Keycloak user to the group, or use the throwaw
 
 ## The notification
 
-A small [ntfy](https://ntfy.sh) server inside the example. The public ntfy.sh isn't used, and a NetworkPolicy gives the
-server no way out. The message is a fixed text with the request's id and the link. It has no words of the agent (they
+A small [ntfy](https://ntfy.sh) server inside the example. The public ntfy.sh isn't used, and the server has no address of one. A tenant
+can't forbid its own pods the way out yet, so that it sends nothing outside is ntfy's configuration and not a NetworkPolicy. The message is a fixed text with the request's id and the link. It has no words of the agent (they
 could be a lure, or a leak), no secret, and no button that acts. Read it with a port-forward:
 
 ```bash
-kubectl -n ex-08-approval-gate-workflows port-forward svc/ntfy 8090:8080
-kubectl -n ex-08-approval-gate-workflows get secret ntfy-reader -o jsonpath='{.data.password}' | base64 -d
+kubectl -n ex-08-notice-gate port-forward svc/ntfy 8090:8080
+kubectl -n ex-08-notice-gate get secret ntfy-reader -o jsonpath='{.data.password}' | base64 -d
 # http://localhost:8090 → sign in as `reader`, subscribe to `approvals`
 ```
 
@@ -99,7 +103,7 @@ A phone can't reach it on kind. The platform's HITL hub (Step 5.3) will bring re
 * **The form starts with `choose`.** It used to start with `reject`, and its label was only `decision`. A tester sent it
   unchanged twice, sure of having approved.
 * **Two namespaces.** kagent's bundled tool server has every right in an agent namespace. An agent that uses it could
-  approve there.
+  approve there. The platform also keeps agents' namespaces free of everything else.
 * **`publish` doesn't trust the step before it.** A pod of the workflow can report a decision for any step. So
   `publish` also wants the name of a signed-in person.
 * **agentgateway answers a call above the rate limit with HTTP 200** and the JSON-RPC error `-32003`.
@@ -108,20 +112,19 @@ A phone can't reach it on kind. The platform's HITL hub (Step 5.3) will bring re
 
 ```bash
 export KUBECONFIG=~/.kube/config_kind
-examples/08-approval-gate/deploy.sh     # role, users, passwords, then the Application
+examples/08-approval-gate/deploy.sh     # users, passwords, then both units
 examples/08-approval-gate/verify.sh     # one agent run; ends with the 30-minute wait for the unanswered requests
 examples/08-approval-gate/teardown.sh
 ```
 
-Needs the platform's grants (its Step E.8) and one `helm upgrade` of its Argo CD bootstrap for the kind
-`WorkflowTemplate`; `deploy.sh` says so if they are missing. `verify.sh` signs in as two throwaway users that
+`verify.sh` signs in as two throwaway users that
 `deploy.sh` creates. `EX_QUICK=1` leaves out the 30-minute wait and its checks.
 
 Expected output of `verify.sh` (shortened):
 
 ```text
 ==> Positive checks
-  ok   Application ex-08-approval-gate is Synced/Healthy in project examples
+  ok   both Applications are Synced/Healthy in project tenant-examples
   ok   kagent's tool server has no rights where the workflows run
 ==> The agent
   ok   the agent asks, can't approve, and says that the request waits
@@ -155,13 +158,12 @@ Expected output of `verify.sh` (shortened):
 | Path | What |
 |---|---|
 | `gate/` | one Rust binary: the MCP server (`serve`) and the workflow's steps (`notify`, `publish`) |
-| `manifests/gate/workflow-template.yaml` | the gate: notify, wait, publish |
-| `manifests/gate/` | the tool server, its route and policies, ntfy, NetworkPolicies |
-| `manifests/agent/` | the Agent and its kagent runtime (as in 02-mcp-actor-jwt) |
-| `prereq/` | RBAC of the three ServiceAccounts, and Argo CD's |
+| `../08-notice-gate/deploy/envs/kind/templates/workflow-template.yaml` | the gate: notify, wait, publish |
+| `../08-notice-gate/deploy/envs/kind/templates/` | the tool server, its route and policies, ntfy, NetworkPolicies, RBAC of the three ServiceAccounts |
+| `deploy/envs/kind/values.yaml` | the Agent |
 | `checks.sh` | the checks that need no Argo CD, kagent, Substrate or model |
 | `probe.sh`, `probe/` | an actor that ignores its tool list (as in 02-mcp-actor-jwt) |
-| platform `argo-workflows/manifests/approval-gates.yaml` | the workflows' namespace, the approver's account, the admission policies |
+| `../_tenants/kind/examples/tenant.yaml` | the gate's grant: the namespace, the template, the parameters |
 
 To change how long approvers have, change `suspend.duration`, `GATE_ANSWER_WITHIN` and `activeDeadlineSeconds` in the
 template together.

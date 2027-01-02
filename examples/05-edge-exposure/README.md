@@ -8,12 +8,17 @@ with a token they got by signing in from the command line. The platform's edge g
 
 | Where | What it checks | `verify.sh` shows |
 |---|---|---|
-| [edge.yaml](manifests/edge.yaml) `GatewayExtension` | signature, issuer, expiry | no token, a forged one, one in the URL: 401 |
-| [edge.yaml](manifests/edge.yaml) `GatewayExtension` | the token was issued **for this example** | Alice's own token for the kagent UI: 403 |
-| [edge.yaml](manifests/edge.yaml) `TrafficPolicy` | the example's realm role | Bob, who may use every agent in the kagent UI: 403 |
-| [edge.yaml](manifests/edge.yaml) `HTTPRoute` | two exact paths, HTTPS only | another agent, the agent card, plain HTTP: 404 |
-| [edge-mcp.yaml](manifests/edge-mcp.yaml) NetworkPolicy, and kagent's (platform) | only a gateway may connect | a pod with a forged token times out |
+| [values](../05-edge-mcp/deploy/envs/kind/values.yaml) `route.callers: jwt` | signature, issuer, expiry | no token, a forged one, one in the URL: 401 |
+| [values](../05-edge-mcp/deploy/envs/kind/values.yaml) `route.audiences` | the token was issued **for this example** | Alice's own token for the kagent UI: 403 |
+| [values](../05-edge-mcp/deploy/envs/kind/values.yaml) `route.roles` | the example's realm role | Bob, who may use every agent in the kagent UI: 403 |
+| [values](../05-edge-mcp/deploy/envs/kind/values.yaml) `route.paths`, and `edge-agents.yaml` (platform) | `/mcp` and the one agent, HTTPS only | another agent, the agent card, plain HTTP: 404 |
+| the chart's NetworkPolicy, and kagent's (platform) | only a gateway may connect | a pod with a forged token times out |
 | `edge-agents.yaml` (platform), at agentgateway | audience and role once more | a call that skips the edge: 401 or 403 |
+
+The rows with values are for the MCP server. The platform's route to the agent checks the same (`edge-agents.yaml`).
+
+The example is two units of the tenant: `05-edge-exposure`, the agent (chart `platform-agent`), and [`05-edge-mcp`](../05-edge-mcp/), the server
+(chart `platform-app`) with the Keycloak client for the command line.
 
 ```mermaid
 flowchart LR
@@ -31,16 +36,17 @@ flowchart LR
 ## Run
 
 ```bash
-examples/05-edge-exposure/deploy.sh     # client, Application, realm role and group, two throwaway users
+examples/05-edge-exposure/deploy.sh     # both units, two throwaway users
 examples/05-edge-exposure/verify.sh     # positive + negative checks
 examples/05-edge-exposure/teardown.sh   # sessions first, then everything else; zero leftovers
 ```
 
 Needs, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
 `scripts/prereqs/install-kubectl-ate.sh`, for the teardown), and `curl`. The name `ex-05-edge.<domain>` comes with
-the platform: in the hosts block that its quick start writes, or in the DNS of your domain. The platform must own the namespace `ex-05-edge-exposure` and
-the grants and route in `kagent/manifests/edge-agents.yaml` (kagent README, "Agents that people reach from outside"),
-and its `examples` AppProject must allow kgateway's `GatewayExtension` and `TrafficPolicy`.
+the platform: in the hosts block that its quick start writes, or in the DNS of your domain.
+
+**The way to the agent is the platform's,** in `kagent/manifests/edge-agents.yaml` (kagent README, "Agents that people reach from outside"):
+a tenant can't put a route in front of kagent's controller, and its document has no field that asks for one.
 
 ## Try it as yourself
 
@@ -65,8 +71,8 @@ Teardown can't delete your own sessions with the agent, so delete those in the k
 
 * **The audience is what makes the token this example's.** Every client of the realm gets tokens with the same issuer
   and the same roles. Without the audience, any application that sees Alice's token could use it here. Only the client
-  `ex-05-edge-exposure-cli` puts `ex-05-edge-exposure` into its tokens. `deploy.sh` adds that mapper and the device
-  flow with kcadm, because the Keycloak operator can't express either.
+  [`ex-05-edge-exposure-cli`](../05-edge-mcp/deploy/envs/kind/templates/client.yaml) has its own name as audience in its tokens. The platform adds that, the
+  device flow and the tenant's role, because the Keycloak operator can't express them.
 * **kgateway in front, agentgateway behind it for the agent.** kgateway owns the public address, the certificate and
   the ports. kagent's controller believes any token without verifying it, so its NetworkPolicy admits agentgateway and
   not the edge. The platform owns that last hop, for this one agent.
@@ -91,7 +97,7 @@ callers together; the MCP server has none), and alerts on refused requests.
 
 ```text
 ==> Setup
-  ok   Application ex-05-edge-exposure is Synced/Healthy in project examples
+  ok   both Applications are Synced/Healthy in project tenant-examples
   ok   both gateways accepted every route and policy
     alice: {"preferred_username":"ex-05-edge-exposure-alice","azp":"ex-05-edge-exposure-cli","aud":"ex-05-edge-expo…
     bob: {"preferred_username":"ex-05-edge-exposure-bob","azp":"ex-05-edge-exposure-cli","aud":"ex-05-edge-exposure…
@@ -125,7 +131,7 @@ callers together; the MCP server has none), and alerts on refused requests.
     alice <edge>/agents/ex-01-hello-agent/hello-agent: 404
     alice <edge>/agents/<this one>/.well-known/agent-card.json: 404
     alice <edge>/api/agents: 404
-    alice <edge>/mcp/agentregistry: 404
+    alice <edge>/mcp-other: 404
   ok   every other path, even for alice (404)
 ==> No way around the edge gateway
     PROBE server 000 curl exit 28
@@ -153,6 +159,6 @@ callers together; the MCP server has none), and alerts on refused requests.
 
 ## kind ↔ EKS
 
-Nothing here is kind-only except the hostname, the image registry, the worker image's mirror and the issuer. On EKS,
-the edge gateway sits behind a load balancer with a public certificate, users come from the corporate identity provider
-behind Keycloak, and tenant grants (platform Phase 1) replace the admin-applied prereqs and the kcadm calls.
+Nothing here is kind-only except the overlay and the hostname. On EKS,
+the edge gateway sits behind a load balancer with a public certificate, and users come from the corporate identity
+provider behind Keycloak.

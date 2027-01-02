@@ -41,7 +41,7 @@ Constraints:
    QEMU for compiled code. buildx attaches an SBOM and provenance (`mode=max`) to each image. Signing (cosign keyless)
    is deferred until admission policy can verify it.
 5. **Pin by digest, pinned by a human.** Manifests reference images only as `name@sha256:…` (kustomize `images:` with
-   `digest:`).
+   `digest:`, or directly in the files that `pins` in `images.yaml` lists: the values of a chart, a plain manifest).
    * `scripts/images/pin.sh <dir>` computes the inputs tag, waits until it exists, and writes its digest.
    * The developer commits the result, which is a normal commit, so `ci-ok` runs on it.
    * `ci-ok` fails when a manifest image has no digest, or its digest isn't the digest of its current inputs tag.

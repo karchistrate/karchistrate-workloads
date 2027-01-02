@@ -1,18 +1,18 @@
 # 00-smoke: the examples harness round-trip
 
-**Proves:** an example in this repo reaches the cluster through Argo CD under the restricted `examples` AppProject, and
-that project refuses what examples must never do. It is the base for every other example.
+**Proves:** an example in this repo reaches the cluster as a unit of the tenant `examples`, when it is asked for, and the tenant's
+AppProject refuses what a tenant must never do. It is the base for every other example.
 
-**Layer:** Argo CD AppProject `examples` (platform `infrastructure/environments/kind/bootstrap/values.yaml`,
-`additionalProjects`). No identity layer is involved.
+**Layer:** Argo CD AppProject `tenant-examples`, which the platform makes from the tenant's
+[document](../_tenants/kind/examples/tenant.yaml) (platform ADR 0014 and 0021). No identity layer is involved.
 
 ```mermaid
 flowchart LR
-  you[deploy.sh<br/>admin kubeconfig] -->|kubectl apply prereq/| ns[Namespace ex-00-smoke<br/>Role/RoleBinding for Argo CD]
-  you -->|Application ex-00-smoke<br/>project examples| argo[Argo CD]
-  argo -->|git: examples/00-smoke/manifests| repo[(karchistrate-workloads)]
-  argo -->|sync| cm[ConfigMap smoke]
-  argo -.->|refused by the AppProject| neg[other namespaces<br/>ClusterRole<br/>Role]
+  you[deploy.sh<br/>admin kubeconfig] -->|on-demand.sh deploy| app[Application examples-00-smoke<br/>project tenant-examples]
+  app --> argo[Argo CD<br/>as the tenant's account]
+  argo -->|git: examples/00-smoke/deploy/envs/kind| repo[(karchistrate-workloads)]
+  argo -->|sync| cm[ConfigMap smoke<br/>in ex-00-smoke]
+  argo -.->|refused by the AppProject| neg[other namespaces<br/>ClusterRole<br/>Secret]
 ```
 
 ## Run
@@ -28,16 +28,16 @@ examples/00-smoke/teardown.sh
 ```text
 ==> Target: kind context 'kind-karchistrate' (KUBECONFIG=/home/you/.kube/config_kind)
 ==> Positive checks
-  ok   Application ex-00-smoke is Synced/Healthy in project examples
+  ok   Application examples-00-smoke is Synced/Healthy in project tenant-examples
   ok   ConfigMap ex-00-smoke/smoke has the message from Git
-  ok   ConfigMap is tracked by ex-00-smoke
-==> Negative checks (the examples AppProject must refuse these)
-    argo cd: application destination server 'https://kubernetes.default.svc' and namespace 'default' do not match any of the allowed destinations in project 'examples'
-  ok   destination outside ex-* is refused
-    argo cd: one or more synchronization tasks are not valid: resource rbac.authorization.k8s.io:ClusterRole is not permitted in project examples. Retrying attempt #1 at 2:44AM.
+  ok   ConfigMap is tracked by examples-00-smoke
+==> Negative checks (the tenant's AppProject must refuse these)
+    argo cd: application destination server 'https://kubernetes.default.svc' and namespace 'default' do not match any of the allowed destinations in project 'tenant-examples'
+  ok   a namespace that isn't the tenant's is refused
+    argo cd: … resource rbac.authorization.k8s.io:ClusterRole is not permitted in project tenant-examples. …
   ok   cluster-scoped kind (ClusterRole) is refused
-    argo cd: one or more synchronization tasks are not valid: resource rbac.authorization.k8s.io:Role is not permitted in project examples. Retrying attempt #1 at 2:44AM.
-  ok   namespaced kind outside the whitelist (Role) is refused
+    argo cd: … resource :Secret is not permitted in project tenant-examples. …
+  ok   a kind that no tenant may deploy (Secret) is refused
   ok   no forbidden object was created
 ==> All checks passed.
 ```

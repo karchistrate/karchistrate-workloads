@@ -10,9 +10,9 @@ layer 2 and "Running scripts inside the agent"):
 
 | Claim | Enforced by | `verify.sh` shows |
 |---|---|---|
-| The site gets the real token | [egress.yaml](manifests/egress.yaml) `authentication` | the site answers 200 with the token's user. The same request without the injection gets 401 |
+| The site gets the real token | [values](deploy/envs/kind/values.yaml) `egress[].secret` | the site answers 200 with the token's user. The same request without the injection gets 401 |
 | The sandbox never holds it | the gateway replaces the header outside the sandbox | a search of every process's environment and every file finds two planted decoys, and not the token. Neither do the logs |
-| No other site answers | Substrate's default deny; [egress.yaml](manifests/egress.yaml) `origin` | another site, a subdomain, plain HTTP, IP addresses, the API server and an outside DNS server all fail, and all answer an ordinary pod |
+| No other site answers | Substrate's default deny; [values](deploy/envs/kind/values.yaml) `egress[].origin` | another site, a subdomain, plain HTTP, IP addresses, the API server and an outside DNS server all fail, and all answer an ordinary pod |
 | The name decides, not the address | the gateway looks up and dials the granted name itself | with the site's name and Google's address (8.8.8.8), the answer still comes from the site |
 | Nobody else can use the token | the platform's grant for this atespace and this one Secret | another atespace, or a policy that names another Secret, gets 403 from the gateway |
 
@@ -23,28 +23,32 @@ flowchart LR
   subgraph ns [namespace and atespace ex-06-egress-and-secrets]
     actor[account-agent<br/>session actor, gVisor<br/>holds: placeholder]
     probe[probe actors<br/>verify.sh only]
-    secret[(Secret<br/>dummyjson-token)]
+    secret[(Secret<br/>examples-dummyjson)]
   end
   actor -->|Bearer placeholder| egress[Substrate egress gateway<br/>allows the granted origin<br/>replaces the header]
   probe -->|Bearer placeholder| egress
   egress -->|asks for the token| cred[credential provider]
   cred -->|may read this Secret only| secret
   egress ==>|Bearer real token, TLS| site[dummyjson.com]
+  vault[(the tenant's vault<br/>tenant-examples-vault)] -->|External Secrets| secret
   egress -. refused .-x other[any other site,<br/>any IP address]
 ```
 
 ## Run
 
 ```bash
-examples/06-egress-and-secrets/deploy.sh     # throwaway token + Application + throwaway user
+examples/06-egress-and-secrets/deploy.sh     # throwaway token + the unit + throwaway user
 examples/06-egress-and-secrets/verify.sh     # positive + negative checks (4 to 5 minutes)
 examples/06-egress-and-secrets/teardown.sh   # sessions first, then everything else; zero leftovers
 ```
 
 Needs, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
 `scripts/prereqs/install-kubectl-ate.sh`), `curl`, `yq`, and a cluster and workstation that can reach
-`dummyjson.com`. The platform must own the namespace `ex-06-egress-and-secrets` as a kagent agent namespace, and let
-Substrate read its Secret `dummyjson-token` (kagent README §3).
+`dummyjson.com`.
+
+**The token takes the way of every tenant's secret** (platform ADR 0018). The tenant's [document](../_tenants/kind/examples/tenant.yaml) names it, `secrets: dummyjson`,
+and the site, `egress.origins`. `deploy.sh` plays the person who runs the platform and writes the value into the tenant's vault, the namespace `tenant-examples-vault`. The
+platform copies it into the agent's namespace as `examples-dummyjson`, and lets only Substrate's credential provider read it. The tenant can't.
 
 The token lasts 7 days. Run `deploy.sh` again to renew it; the gateway may use the old one for up to five more minutes.
 
@@ -68,7 +72,7 @@ could stop it. The other sites we tried didn't fit: jigsaw.w3.org answers script
 
 * **The model proves nothing about enforcement.** It does what its instructions say. So most checks run in **probe
   actors** ([probe.sh](probe.sh)): raw Substrate actors on the same worker pool that try everything, with an egress policy
-  compiled from the same [egress.yaml](manifests/egress.yaml). `verify.sh` then checks that kagent gave the Agent's own
+  compiled from the Agent's own EgressPolicy, as it is on the cluster. `verify.sh` then checks that kagent gave the Agent's own
   actors that same rule, and no other outside site but its model.
 * **The search doesn't know what it is looking for.** Telling the sandbox the token would put it there. So
   [scan.sh](probe/scan.sh) looks for anything shaped like a token and prints only SHA-256 digests, which `verify.sh`
@@ -91,8 +95,8 @@ do whatever the token allows. The gateway limits where a credential goes, not wh
 
 ```text
 ==> Positive checks
-  ok   Application ex-06-egress-and-secrets is Synced/Healthy in project examples
-  ok   the EgressPolicy and the Agent are tracked by ex-06-egress-and-secrets
+  ok   Application examples-06-egress-and-secrets is Synced/Healthy in project tenant-examples
+  ok   the EgressPolicy and the Agent are tracked by examples-06-egress-and-secrets
   ok   Agent ex-06-egress-and-secrets/account-agent is Ready (golden snapshot taken)
   ok   kagent applied its EgressPolicy
     [ex-06-egress-and-secrets -> ex-06-egress-and-secrets/account-agent] TASK_STATE_COMPLETED
@@ -170,6 +174,5 @@ With Claude, the first check in the Agent's own sandbox is a `skip` line instead
 
 ## kind ↔ EKS
 
-Nothing here is kind-only except the worker image's mirror. On EKS, the Secret would come from AWS Secrets Manager through
-an ExternalSecret, and tenant grants (platform Phase 1) replace the admin-applied prereqs. EKS nodes also have a metadata
+Nothing here is kind-only except the overlay. On EKS, the tenant's vault is AWS Secrets Manager, and the rest is the same. EKS nodes also have a metadata
 address (169.254.169.254) worth adding to the blocked requests; on kind nothing answers there, so it would prove nothing.

@@ -14,7 +14,7 @@
 platform-app:
   name: edge-mcp
   # scripts/images/pin.sh examples/05-edge-exposure
-  image: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp@sha256:b5a51d95a84bcf9a37604879e6c34e38838eee097d86f51a99ad59125409f90b
+  image: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp@sha256:0a0806f9b59c97bb49c6120d11b4231920950ab6bcf9a92a4ad5bd9e017e5c91
   env:
     # Names the pod, a value that verify.sh can read from the cluster and an outside client can only
     # know from the server.

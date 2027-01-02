@@ -5,7 +5,7 @@ Building blocks and runnable examples for
 MCP servers, streaming apps and workflows. The platform repo owns the cluster: identity, data, messaging, observability
 and the agent runtimes. This repo owns what runs on it.
 
-> **Status:** start with [`examples/`](examples/README.md): ten examples that deploy, verify themselves and tear down
+> **Status:** start with [`examples/`](examples/README.md): eleven examples that deploy, verify themselves and tear down
 > again. The building-block folders are still empty; they fill up from
 > Phase 2 of the [roadmap](https://github.com/karchistrate/karchistrate-platform/blob/main/docs/roadmap/PLAN.md) onward.
 

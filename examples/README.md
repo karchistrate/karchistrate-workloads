@@ -2,14 +2,14 @@
 
 Script-deployed, Argo CD–integrated examples of agents, MCP servers, policies and identity integrations on the kind
 platform (platform plan, Phase E). Each one is a portfolio piece: it proves one thing, with positive **and** negative
-checks, and tears down to zero leftovers. Argo CD never auto-discovers this folder; the scripts create the
-Applications.
+checks, and tears down to zero leftovers. They run as a tenant of the platform, `examples`, with the rights of a tenant
+and no others. None of them runs until its `deploy.sh` asks for it.
 
 ## Catalog
 
 | Example | Proves | Layer |
 |---|---|---|
-| [00-smoke](00-smoke/) | The harness itself: Argo CD syncs an example from this repo under the restricted `examples` AppProject, and the project refuses other namespaces, cluster-scoped kinds and kinds outside its whitelist | Argo CD AppProject (platform `environments/kind/bootstrap/values.yaml`) |
+| [00-smoke](00-smoke/) | The harness itself: Argo CD deploys a unit of the tenant on demand, and the tenant's AppProject refuses other namespaces, cluster-scoped kinds and Secrets | Argo CD AppProject `tenant-examples`; platform ADR 0014, 0021 |
 | [01-hello-agent](01-hello-agent/) | A declarative kagent Agent that Argo CD syncs into its own namespace, runs as Substrate actors there, answers a throwaway Keycloak user, and tears down to zero actors, templates and tags | user → kagent controller (`kagent-users`); platform ADR 0008 |
 | [02-mcp-actor-jwt](02-mcp-actor-jwt/) | A Rust MCP server with a read tool and a write tool, which an Agent calls with its own identity. agentgateway checks the actor's JWT and allows only the read tool. The write, another atespace, another audience, a missing token and every way around the gateway are refused | IDENTITIES.md §7.4 layers 2–4, AUTH.md §4.5; platform ADR 0003 |
 | [03-per-user-tools](03-per-user-tools/) | One Agent, two users: it forwards each user's own Keycloak token to a Rust MCP server, and agentgateway allows tools by the user's realm roles. A reader sees and calls two tools but not the write tool, a user without a role gets 403, and access follows group membership. Documents why this is token passthrough, not OAuth on-behalf-of | IDENTITIES.md §7.6 (Pattern A) |
@@ -18,6 +18,7 @@ Applications.
 | [06-egress-and-secrets](06-egress-and-secrets/) | An Agent calls one outside site with a token it never holds: Substrate's egress gateway puts it in on the way out. The token is in no environment, file or log of the sandbox. Every other site, subdomain and IP address is refused, and so are other atespaces and other Secrets | IDENTITIES.md §7.4 layer 2; platform ADR 0008 |
 | [07-ambient-agent](07-ambient-agent/) | An event on a Kafka topic, or a weekly schedule, wakes an agent, at most once. Argo Events and a Rust service call it as a machine identity that may start this one agent and no other, four times a minute. Duplicates start no second run, failing calls are retried and then dead-lettered | AUTH.md §3.4, IDENTITIES.md §7.6; platform ADR 0008 decision 6, ADR 0010 |
 | [08-approval-gate](08-approval-gate/) | An agent proposes, a person decides, a workflow acts. The agent's one tool submits one fixed Argo Workflow, which waits for an approver who signs in with Keycloak; silence counts as rejected. An admission policy stops forged approvals, extra parameters and other templates, also in calls that bypass the model and the tool server. The same request never acts twice | actor JWT → agentgateway → admission policy → Argo Workflows SSO (platform ADR 0011, AUTH.md §3.2) |
+| [09-private-repo](09-private-repo/) | A unit from a private Git repo. Argo CD reads it with a credential that only this tenant's project can use, the next push arrives, and nobody without the token can read the repo, nor the tenant the token | Argo CD repo credential with a project; platform ADR 0014 |
 | [11-kafka-markets](11-kafka-markets/) | A Kafka streaming lab. A deterministic market-data generator feeds Kafka, and a web console shows and controls the lab: messages, consumer groups, deliberate crashes and their evidence. Trades continue into a Parquet lake, Spark and ClickHouse. Every component has its own identity, and the brokers refuse writes outside its ACLs and clients without a valid token. Teardown removes topics, ACLs, Keycloak clients and the RustFS bucket | Kafka OAUTHBEARER + `KafkaUser` ACLs (platform AUTH.md §4.1, §4.7); platform ADR 0010 |
 
 ## Run one
@@ -30,7 +31,8 @@ Prerequisites:
 * for the examples with an agent (`01` to `08`): kagent with the API key of the platform's default model provider. That is Claude: export
   `ANTHROPIC_API_KEY` before `quickstart.sh up`, or add it later with `scripts/bootstrap/deploy-kagent.sh kind` in the
   platform clone. With the platform's setting `models.default: openai` it is `OPENAI_API_KEY`. The agents' answers cost a
-  little on your account there.
+  little on your account there;
+* the tenant `examples` on the cluster, for all but `07` and `11` ([The tenant](#the-tenant)).
 
 No GitHub token is needed. An example that needs more says so in its own README.
 
@@ -43,6 +45,39 @@ examples/00-smoke/teardown.sh           # idempotent; ends with the leftover che
 
 Argo CD deploys what is **pushed**: the current branch if it exists on `origin`, otherwise `main`
 (override with `EX_REVISION=<branch|tag|sha>`).
+
+### The tenant
+
+[`_tenants/kind/examples/tenant.yaml`](_tenants/kind/examples/tenant.yaml) is the document that the platform needs to take
+the examples in: their repos, namespaces, images, roles, secrets and hostnames. Whoever runs the platform deploys it, and
+so decides whether the examples may run there. Without other tenants:
+
+```bash
+cd ../karchistrate-platform
+TENANTS_DIR=../karchistrate-workloads/examples/_tenants/kind scripts/bootstrap/deploy-argo-cd.sh kind
+```
+
+* **Use the same settings as for your last deployment** (`SETTINGS_FILE`, `BOOTSTRAP_VALUES_EXTRA`).
+* **With other tenants,** copy `examples/` into your own folder with tenants and deploy that one. A tenant that isn't in `TENANTS_DIR`
+  is taken out of the platform.
+* **After a change of the document,** copy and deploy it again. A `deploy.sh` says what is missing.
+* **A warning about the repo `git.ex-09-git…` is expected.** [09](09-private-repo/) brings that Git server, and it is only there
+  while 09 is deployed.
+
+An example is one or more **units** of the tenant: `examples/<unit>/deploy/envs/kind/`, a Helm chart or plain manifests. Unit `<unit>`
+becomes the Application `examples-<unit>` and deploys into the namespace `ex-<unit>`. An agent's namespace has only agents, so
+the tool server of an example is a unit of its own, for example [`02-notes-mcp`](02-notes-mcp/) of `02`. The platform makes the namespaces, with
+quota, network rules and the worker pool for agents. Argo CD deploys with the tenant's own account.
+
+The platform script `scripts/bootstrap/on-demand.sh` creates and deletes these Applications, and `deploy.sh` and `teardown.sh` call it. By hand:
+
+```bash
+scripts/bootstrap/on-demand.sh deploy examples examples/00-smoke --revision main
+scripts/bootstrap/on-demand.sh delete examples examples/00-smoke
+```
+
+**Where the platform's golden-path charts fit, the units use them** (`platform-agent`, `platform-mcp`, `platform-app`, from
+`oci://ghcr.io/karchistrate/charts`, with a pinned version). The others have plain manifests, and a comment in the file says why.
 
 ### The platform's domain
 
@@ -57,11 +92,13 @@ In your own example:
 
 * **Scripts** use `$EX_DOMAIN`, or `$EX_OIDC_ISSUER` and the others that [`_lib/config.sh`](_lib/config.sh) makes of it (`ex_settings`).
   The platform's scripts that they call get the same settings (`SETTINGS_FILE`).
-* **What Argo CD deploys:** a ConfigMap `platform-settings` with the placeholder `unset.invalid`, as in
-  [05](05-edge-exposure/manifests/platform-settings.yaml). `ex_app_apply` adds the real domain to the Application as one Kustomize patch.
-  A pod reads it as `PLATFORM_DOMAIN` and uses `$(PLATFORM_DOMAIN)` in its other variables. For the hostname of a route, or an issuer,
-  `replacements` in the [kustomization](05-edge-exposure/manifests/kustomization.yaml) copies it.
-* **`prereq/`,** which the scripts apply: `${settings.domain}`, as in the platform's own files.
+* **A unit that is a chart** gets `.Values.global.platform.domain` from the platform, as in the
+  [gateway of 08](08-notice-gate/deploy/envs/kind/templates/gateway.yaml). The golden-path charts use it for hostnames and issuers.
+  Plain manifests can't have a domain.
+* **`07` and `11`:** a ConfigMap `platform-settings` with the placeholder `unset.invalid`, as in
+  [07](07-ambient-agent/manifests/platform-settings.yaml). `ex_app_apply` adds the real domain to the Application as one Kustomize patch.
+  A pod reads it as `PLATFORM_DOMAIN` and uses `$(PLATFORM_DOMAIN)` in its other variables.
+* **`prereq/`** of `07` and `11`, which the scripts apply: `${settings.domain}`, as in the platform's own files.
 
 CI fails on a hard-coded domain (`scripts/lint.sh`), and on an example that keeps a placeholder when it is rendered for a made-up domain
 (`scripts/render.sh`). An Application that nobody created with `deploy.sh` keeps `unset.invalid`, a name that can't exist.
@@ -133,7 +170,7 @@ systemctl --user enable --now karchistrate-fresh-run.timer   # every week, Satur
   12 GiB for Docker with `FRESH_PRODUCTS=keycloak`, the smallest, or 17 GiB with the default. The platform's
   `kind/scripts/quickstart.sh products` lists the products and profiles.
 * **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which products each one needs. The smallest
-  cluster is enough for `argocd` and `00-smoke`. The examples with an agent also need the key of the platform's default
+  cluster is enough for `argocd`, `00-smoke` and `09-private-repo`. The examples with an agent also need the key of the platform's default
   provider, `ANTHROPIC_API_KEY` today, and `opensearch-agents` also needs `OPENAI_API_KEY`. The run says what it leaves out.
 * **It checks the bootstrap too:** no step ended with a warning, every product has its ApplicationSet, and the seeded
   administrator can sign in to Argo CD with Keycloak.
@@ -185,48 +222,41 @@ scripts/live-verify.sh restore                                   # Argo CD back 
 
 | Script | Does |
 |---|---|
-| `deploy.sh` | `ex_guard`, then applies `prereq/` with your admin kubeconfig, then creates Application `ex-<NN-name>` (resources finalizer, project `examples`) syncing `manifests/` into namespace `ex-<NN-name>`, and waits for Synced/Healthy |
+| `deploy.sh` | `ex_guard` and `ex_tenant_ready`, then what only an administrator can make (throwaway users, the value of a secret), then `ex_units_deploy`, which waits for Synced/Healthy |
 | `verify.sh` | Positive checks (the allowed path works) and negative checks (the forbidden tool, route, origin or kind is refused with the expected error) |
-| `teardown.sh` | Deletes the Application (cascade), then the prereqs and any out-of-cluster state (Keycloak roles, registry entries), then runs `ex_leftovers` |
+| `teardown.sh` | Deletes the units with all that they made and any out-of-cluster state (sessions, throwaway users, registry entries), then runs `ex_leftovers` |
 | `README.md` | What it proves, which AUTH.md/IDENTITIES.md layer, a diagram, the expected `verify.sh` output |
 
 Rules:
 * `_lib/guard.sh` refuses any context outside `EX_ALLOWED_CONTEXTS` (default `kind-karchistrate`) or whose nodes aren't
   kind nodes.
-* Every object carries `examples.platform.karchistrate.dev/name=<NN-name>` (the domain comes from
-  [`_lib/config.sh`](_lib/config.sh)), so [`_lib/leftovers.sh`](_lib/leftovers.sh) can prove teardown is complete.
-* Namespaces are `ex-<NN-name>`. No secrets in Git: `deploy.sh` generates them.
+* **What a script makes** carries `examples.platform.karchistrate.dev/name=<NN-name>` (the domain comes from
+  [`_lib/config.sh`](_lib/config.sh)). What a unit made has Argo CD's tracking annotation. With both,
+  [`_lib/leftovers.sh`](_lib/leftovers.sh) can prove that the teardown is complete.
+* Namespaces are `ex-<unit>`. They, the worker pools and the realm roles belong to the platform, so they stay after a teardown.
+* No secrets in Git: `deploy.sh` generates them.
+* **An agent's sessions go first,** because only their creator can delete them, and a session pins the Agent's Substrate actor template and
+  tag. The leftover check includes the Agent's Substrate objects ([`_lib/substrate.sh`](_lib/substrate.sh), [`_lib/kagent.sh`](_lib/kagent.sh)).
 
-## Pre-tenancy compromise (until platform Step E.9)
+**What a tenant's document has no field for** is configuration of the platform: the routes that let clients outside the cluster
+reach the agent of `05`, and which actors may read the registry (`04`).
 
-* The `examples` AppProject (platform-owned) allows only this repo as a source and `ex-*` namespaces as destinations;
-  no cluster-scoped kinds; an explicit namespaced whitelist: ConfigMap, Secret, Service, ServiceAccount, Deployment,
-  Job, NetworkPolicy, HTTPRoute, GRPCRoute, AgentgatewayBackend, AgentgatewayPolicy, kgateway GatewayExtension,
-  TrafficPolicy, kagent Harness, Agent, ModelConfig, RemoteMCPServer, EgressPolicy, Substrate WorkerPool,
-  ExternalSecret, StatefulSet, SecretStore, PodMonitor, KafkaConnect, KafkaConnector, and Argo Events' EventBus,
-  EventSource and Sensor.
-* Everything else is applied **imperatively** with your admin credentials by `deploy.sh` and removed by `teardown.sh`:
-  the namespace and Argo CD's Role in it, `KeycloakOIDCClient`s in `keycloak` (plus [`_lib/keycloak.sh`](_lib/keycloak.sh)
-  for roles, service-account grants and throwaway users), `KafkaTopic`/`KafkaUser` in `kafka`, and Agent Registry
-  entries ([`_lib/registry.sh`](_lib/registry.sh)). RustFS buckets and policies are created and deleted by
-  [`_lib/rustfs.sh`](_lib/rustfs.sh), because the platform's `grants.txt` is additive-only.
-* **Data examples run in platform-owned application namespaces** (platform ADR 0010): the platform lists the
-  namespace in each data tier it uses (Kafka listener peer and CA reader, RustFS allow-list and web identity,
-  Polaris, Spark). Kafka clients run as their own Keycloak client and `KafkaUser`
-  ([`_lib/kafka.sh`](_lib/kafka.sh) runs them as Jobs for checks and cleanup).
-* **Agent examples run in platform-owned agent namespaces** (platform ADR 0008). kagent watches only the namespaces
-  the platform lists, so the kagent tier creates `ex-<NN-name>` for each agent example (with a Substrate credential
-  grant for the shared model); `deploy.sh` adds only Argo CD's Role and never deletes the namespace. The example's
-  Application owns its runtime: Harness, WorkerPool, worker ServiceAccount and Agents (Agent → Harness → WorkerPool
-  references are namespace-local). Their `teardown.sh` deletes the caller's kagent sessions **first** (only their
-  creator can, and a session pins the Agent's Substrate actor template and tag), and the leftover check includes the
-  Agent's Substrate objects ([`_lib/substrate.sh`](_lib/substrate.sh), [`_lib/kagent.sh`](_lib/kagent.sh)).
-  Registering a new agent namespace is a platform PR (kagent README §3).
-* HTTPRoutes in `ex-*` can attach to both the edge `platform-gateway` and the `agentgateway` Gateway
-  (`allowedRoutes: All`).
+## 07 and 11: not units yet
+
+Until the second part of platform Step E.9 these two have a folder `manifests/`, and an Application `ex-<NN-name>` in the platform's AppProject
+`examples`:
+
+* The project allows only this repo as a source and `ex-*` namespaces as destinations, no cluster-scoped kinds, and a fixed list
+  of namespaced kinds.
+* Everything else is in `prereq/`, which `deploy.sh` applies with your admin credentials and `teardown.sh` removes: Argo CD's Role in the
+  namespace, `KeycloakOIDCClient`s, `KafkaTopic`s and `KafkaUser`s. [`_lib/rustfs.sh`](_lib/rustfs.sh) makes RustFS buckets and policies.
+* **11 runs in a platform-owned application namespace** (platform ADR 0010): the platform lists the namespace in each data
+  tier it uses. Kafka clients run as their own Keycloak client and `KafkaUser` ([`_lib/kafka.sh`](_lib/kafka.sh)).
+* **07 runs in a platform-owned agent namespace** (platform ADR 0008), which the kagent tier creates. Its Application owns the
+  WorkerPool too.
 
 ## kind ↔ EKS
 
-Examples are kind-only: they run on dev/prod only after Step E.9 turns them into tenant units. The EKS analogs of what
-they use: `ex_guard` → no examples on EKS at all; imperative prereqs → tenant grants (Phase 1); the repo credential →
-public repo or the platform's repo credential.
+Examples are kind-only: the tenant's document is for `kind`, and the units have only `deploy/envs/kind`. What they use works the same
+on EKS, because it is the contract for tenants: `ex_guard` → no examples on EKS at all; `_tenants/kind/` → a document for that
+environment; RustFS → S3; the repo credential → public repo or the platform's repo credential.

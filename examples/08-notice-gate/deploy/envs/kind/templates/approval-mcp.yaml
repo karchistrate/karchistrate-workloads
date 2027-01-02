@@ -68,7 +68,7 @@ spec:
       containers:
         - name: approval-mcp
           # scripts/images/pin.sh examples/08-approval-gate
-          image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate@sha256:672cacd1b2bb40938a9a76f7cf92d0774c0b2e95deab1fb5ac4b119663d8a274
+          image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate@sha256:a6b22a02979a66443872805dedea75b57c42417eb92e66f94e3de7b236f13d1a
           args: [serve]
           env:
             - {name: GATE_NAMESPACE, value: ex-08-notice-gate}
