@@ -4,8 +4,8 @@
 # one Agent gives every user their own tools. The Agent has no credential for the
 # server, and a request without a user token fails.
 #
-# This is token passthrough, not OAuth on-behalf-of: the token was issued for the
-# kagent UI (aud=kagent), and the sandbox can read it until it expires
+# This is token passthrough, not OAuth on-behalf-of: the token opens everything that
+# the user may use at the gateway, and the sandbox can read it until it expires
 # (../README.md, "Passthrough is not OAuth OBO").
 #
 # The controller has no user token, so its tool discovery is turned off and the

@@ -75,21 +75,21 @@ infrastructure/charts/trust-manager/**                 pin     all
 infrastructure/images/cert-manager/**                  pin     all
 
 # --- agents ---
-infrastructure/environments/kind/agentgateway/**       pin     agents
-infrastructure/charts/agentgateway*/**                 pin     agents
-infrastructure/images/agentgateway/**                  pin     agents
-infrastructure/environments/kind/kagent/**             data    agents
-infrastructure/products/kagent/**                      refuse  agents
-infrastructure/charts/kagent*/**                       refuse  agents
-infrastructure/images/kagent/**                        refuse  agents
+infrastructure/environments/kind/agentgateway/**       pin     agents tokens
+infrastructure/charts/agentgateway*/**                 pin     agents tokens
+infrastructure/images/agentgateway/**                  pin     agents tokens
+infrastructure/environments/kind/kagent/**             data    agents tokens
+infrastructure/products/kagent/**                      refuse  agents tokens
+infrastructure/charts/kagent*/**                       refuse  agents tokens
+infrastructure/images/kagent/**                        refuse  agents tokens
 infrastructure/environments/kind/substrate/**          data    agents
 infrastructure/products/substrate/**                   refuse  agents
 infrastructure/charts/substrate*/**                    refuse  agents
 infrastructure/images/substrate/**                     refuse  agents
-infrastructure/environments/kind/agentregistry/**      data    04-registry
-infrastructure/products/agentregistry/**               data    04-registry
-infrastructure/charts/agentregistry/**                 refuse  04-registry
-infrastructure/images/agentregistry/**                 refuse  04-registry
+infrastructure/environments/kind/agentregistry/**      data    04-registry tokens
+infrastructure/products/agentregistry/**               data    04-registry tokens
+infrastructure/charts/agentregistry/**                 refuse  04-registry tokens
+infrastructure/images/agentregistry/**                 refuse  04-registry tokens
 infrastructure/environments/kind/argo-workflows/**     pin     spark-smoke 07-ambient-agent 08-approval-gate full
 infrastructure/charts/argo-workflows/**                pin     spark-smoke 07-ambient-agent 08-approval-gate full
 infrastructure/charts/argo-events/**                   pin     07-ambient-agent
@@ -97,14 +97,14 @@ infrastructure/images/argo-workflows/**                pin     spark-smoke 07-am
 infrastructure/images/argo-events/**                   pin     07-ambient-agent
 
 # --- data ---
-infrastructure/environments/kind/spark/**              pin     spark-smoke clickhouse 11-kafka-markets
-infrastructure/products/spark/**                       pin     spark-smoke clickhouse 11-kafka-markets
+infrastructure/environments/kind/spark/**              pin     spark-smoke clickhouse 11-kafka-markets tokens
+infrastructure/products/spark/**                       pin     spark-smoke clickhouse 11-kafka-markets tokens
 infrastructure/charts/spark-kubernetes-operator/**     pin     spark-smoke clickhouse 11-kafka-markets
-infrastructure/images/spark/**                         pin     spark-smoke clickhouse 11-kafka-markets
-infrastructure/environments/kind/polaris/**            data    spark-smoke clickhouse 11-kafka-markets
-infrastructure/products/polaris/**                     data    spark-smoke clickhouse 11-kafka-markets
-infrastructure/charts/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets
-infrastructure/images/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets
+infrastructure/images/spark/**                         pin     spark-smoke clickhouse 11-kafka-markets tokens
+infrastructure/environments/kind/polaris/**            data    spark-smoke clickhouse 11-kafka-markets tokens
+infrastructure/products/polaris/**                     data    spark-smoke clickhouse 11-kafka-markets tokens
+infrastructure/charts/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets tokens
+infrastructure/images/polaris/**                       refuse  spark-smoke clickhouse 11-kafka-markets tokens
 infrastructure/environments/kind/clickhouse/**         data    clickhouse 11-kafka-markets
 infrastructure/products/clickhouse/**                  data    clickhouse 11-kafka-markets
 infrastructure/charts/clickhouse-*/**                  refuse  clickhouse 11-kafka-markets
@@ -114,10 +114,10 @@ infrastructure/images/clickhouse/**                    refuse  clickhouse 11-kaf
 infrastructure/environments/kind/monitoring/**         data    clickhouse 11-kafka-markets
 infrastructure/charts/kube-prometheus-stack/**         refuse  clickhouse 11-kafka-markets
 infrastructure/images/monitoring/**                    refuse  clickhouse 11-kafka-markets
-infrastructure/environments/kind/opensearch/**         data    opensearch-agents
-infrastructure/products/opensearch/**                  data    opensearch-agents
-infrastructure/charts/opensearch-*/**                  refuse  opensearch-agents
-infrastructure/images/opensearch*/**                   refuse  opensearch-agents
+infrastructure/environments/kind/opensearch/**         data    opensearch-agents tokens
+infrastructure/products/opensearch/**                  data    opensearch-agents tokens
+infrastructure/charts/opensearch-*/**                  refuse  opensearch-agents tokens
+infrastructure/images/opensearch*/**                   refuse  opensearch-agents tokens
 infrastructure/images/data-prepper/**                  pin     argocd
 infrastructure/environments/kind/jaeger/**             pin     argocd
 infrastructure/products/jaeger/**                      pin     argocd
@@ -132,6 +132,8 @@ scripts/agentregistry/**                               clone   04-registry
 scripts/bootstrap/sync-keycloak-realm.sh               clone   all
 # The settings, for the scripts that the suites run.
 scripts/lib/**                                         clone   all
+scripts/staging/token-test/**                          clone   tokens
+scripts/staging/token-test.sh                          clone   tokens
 scripts/staging/**                                     none    -
 scripts/prereqs/**                                     none    -
 scripts/local/**                                       none    -

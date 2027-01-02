@@ -12,7 +12,7 @@
 * **Clean teardown.** No actor, actor template, tag, worker pod, Keycloak user or labelled object survives
   `teardown.sh`.
 
-**Layer:** user → kagent controller (Keycloak ID token from the `kagent` client, group `kagent-users`;
+**Layer:** user → kagent controller (Keycloak access token from the `kagent` client, group `kagent-users`;
 [IDENTITIES.md](https://github.com/karchistrate/karchistrate-platform/blob/main/infrastructure/IDENTITIES.md) §3 and
 the kagent section). No MCP tools yet (E.2 adds the actor-JWT layers).
 

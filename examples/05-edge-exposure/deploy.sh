@@ -26,7 +26,8 @@ ex_kc_client_audience "$CLIENT" "$AUDIENCE"
 
 ex_log "The realm role the edge requires, and two throwaway users"
 ex_kc_role_ensure "$ROLE" "Example $EX_NAME: may use the MCP server and the agent from outside."
-ex_kc_role_to_token "$ROLE"
+# kagent too, so that verify.sh can show a token that only its audience keeps out.
+ex_kc_role_to_token "$ROLE" "$CLIENT" kagent
 ex_kc_group_ensure "$GROUP" "$ROLE"
 users_ensure "${USERS[@]}"
 ex_log "Deployed $EX_NAME. Next: $(dirname "$0")/verify.sh"

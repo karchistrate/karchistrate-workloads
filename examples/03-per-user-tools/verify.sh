@@ -101,7 +101,7 @@ refused_everywhere() { # <who> <status>
     answers "^$2 " "$1" tools/call "{\"name\":\"$request\",\"arguments\":{\"text\":\"x\"}}" || return 1
   done
 }
-issued_for_kagent() { [[ "$(claims alice | jq -r '[.aud] | flatten | join(" ")')" == kagent ]]; }
+only_for_the_gateway() { claims alice | jq -e '.azp == "kagent" and ([.aud] | flatten) == ["agentgateway"]' >/dev/null; }
 
 ex_log "Setup"
 # An interrupted run may have left alice a writer.
@@ -150,7 +150,7 @@ sign_in alice-again alice
 check "out of the group, her next token can't write any more" answers '^400 .*"code":-32602' alice-again tools/call "$ADD_NOTE"
 
 ex_log "Passthrough, not OAuth OBO"
-check "the gateway accepted a token that was issued for kagent (aud=kagent)" issued_for_kagent
+check "the token from the kagent UI is only for the gateway (aud=agentgateway)" only_for_the_gateway
 check "the token stays at the gateway; the server gets only the user" token_stays_at_gateway
 
 if (( failures )); then ex_die "$failures check(s) failed."; fi

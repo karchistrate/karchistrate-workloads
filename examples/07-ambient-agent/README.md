@@ -133,7 +133,7 @@ Expected output of `verify.sh`:
 ==> Who may start this agent, and what the waker's identity can't do
   ok   no token: 401
   ok   another client of this example: 403
-  ok   the waker's token on kagent's API: 403
+  ok   the waker's token on kagent's API, which is only for its UI: 401
   ok   the waker's token on another agent's path: 404
   ok   the waker's token directly on kagent's controller: no connection
   ok   another pod of the namespace calls the waker: no connection

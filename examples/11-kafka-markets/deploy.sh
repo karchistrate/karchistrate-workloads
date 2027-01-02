@@ -31,6 +31,9 @@ ex_prereq_apply
 ex_kafka_wait_ready kafkatopics
 ex_kafka_wait_ready kafkausers
 kc_clients_wait
+# The platform's roles for Kafka's consoles, which the platform gives to no client.
+ex_kc_role_to_token kafka-viewer "$(client_id console)"
+ex_kc_role_to_token kafka-admin "$(client_id console)"
 
 ex_log "Throwaway console users (passwords in Secret $EX_NAMESPACE/$CONSOLE_USERS_SECRET)"
 console_users_ensure

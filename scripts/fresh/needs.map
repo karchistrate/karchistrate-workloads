@@ -11,6 +11,8 @@ kafka-smoke         kafka
 # --lake reads the tables that spark-smoke writes.
 clickhouse          clickhouse spark
 opensearch-agents   opensearch kagent model-key openai-key
+# What isn't there, it leaves out.
+tokens
 
 00-smoke
 01-hello-agent      kagent model-key

@@ -11,8 +11,9 @@
 #                           the user's sessions (scripts/kagent/sessions-as.sh);
 #                           list prints "<id> <ns>/<agent> <state>" per session
 #   ex_kagent_token <user> <password>
-#                           the token kagent gets for this user (aud=kagent, realm
-#                           roles in `groups`), for calls that bypass the agent
+#                           the token kagent gets for this user (an access token with
+#                           aud=agentgateway, realm roles in `groups`), for calls that
+#                           bypass the agent
 #   ex_kagent_unauthenticated <path>
 #                           HTTP status of a POST to the controller API without
 #                           a token (path e.g. /agents/<ns>/<agent> or /mcp)

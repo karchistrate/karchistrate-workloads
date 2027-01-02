@@ -4,7 +4,7 @@
 #
 #   /mcp/ex-03-notes -> team-notes:8080/mcp
 #   authentication: the Gateway-wide policy keycloak-jwt (a valid token of realm
-#                   `platform`). This route adds nothing to it, so there is no
+#                   `platform` with the audience agentgateway). This route adds nothing to it, so there is no
 #                   jwtAuthentication here.
 #   the route:      users with one of this example's realm roles; others get 403
 #   the tools:      one realm role per capability

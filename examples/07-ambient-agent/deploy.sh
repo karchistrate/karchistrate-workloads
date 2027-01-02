@@ -22,6 +22,11 @@ ex_prereq_apply
 ex_kafka_wait_ready kafkatopics
 ex_kafka_wait_ready kafkausers
 kc_clients_wait
+ex_kc_login
+# agentgateway takes only tokens that are meant for it. The lab client has one too: verify.sh
+# shows that the agent's route refuses it, because it isn't the waker.
+ex_kc_client_audience "$EX_APP-waker" agentgateway
+ex_kc_client_audience "$EX_APP-lab" agentgateway
 
 ex_app_apply
 # The Agent is Healthy only once its golden snapshot exists (a few minutes on first sync).
