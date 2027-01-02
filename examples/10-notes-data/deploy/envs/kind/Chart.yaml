@@ -1,0 +1,7 @@
+# Two charts in one unit: a program that writes and an MCP server that reads, in one namespace.
+apiVersion: v2
+name: 10-notes-data
+version: 0.0.0
+dependencies:
+  - {name: platform-app, version: 0.1.1, repository: "oci://ghcr.io/karchistrate/charts"}
+  - {name: platform-mcp, version: 0.1.1, repository: "oci://ghcr.io/karchistrate/charts"}

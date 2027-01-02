@@ -1,7 +1,7 @@
 # Which suites test a changed path of this repo. The format is described in platform.map.
 # {suite} is the name of an example, or of a file in scripts/suites/ without its number.
 
-agents = 01-hello-agent 02-mcp-actor-jwt 03-per-user-tools 04-registry 05-edge-exposure 06-egress-and-secrets 07-ambient-agent 08-approval-gate
+agents = 01-hello-agent 02-mcp-actor-jwt 03-per-user-tools 04-registry 05-edge-exposure 06-egress-and-secrets 07-ambient-agent 08-approval-gate 10-opensearch-notes
 
 **/*.md                             none    -
 **/.gitkeep                         none    -
@@ -29,10 +29,12 @@ examples/02-notes-mcp/**            clone   02-mcp-actor-jwt 04-registry
 examples/03-team-notes/**           clone   03-per-user-tools
 examples/05-edge-mcp/**             clone   05-edge-exposure
 examples/08-notice-gate/**          clone   08-approval-gate full
+examples/10-notes-data/**           clone   10-opensearch-notes
 examples/{suite}/**                 clone   {suite}
 examples/_lib/tests/**              none    -
 examples/_lib/kafka.sh              clone   07-ambient-agent 11-kafka-markets
 examples/_lib/registry.sh           clone   04-registry
+examples/_lib/opensearch.sh         clone   10-opensearch-notes
 examples/_lib/rustfs.sh             clone   11-kafka-markets
 examples/_lib/polaris.*             clone   11-kafka-markets
 examples/_lib/kagent.sh             clone   agents

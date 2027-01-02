@@ -24,4 +24,5 @@ tokens
 07-ambient-agent    kagent kafka argo-workflows model-key
 08-approval-gate    kagent argo-workflows model-key
 09-private-repo
+10-opensearch-notes  opensearch kagent model-key
 11-kafka-markets    spark clickhouse

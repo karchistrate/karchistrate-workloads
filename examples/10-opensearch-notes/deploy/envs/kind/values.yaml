@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------------
+# harbour-agent answers from the tenant's own notes in OpenSearch. It can't reach OpenSearch: a namespace with
+# agents gets no data of its own (platform ADR 0017). It asks the MCP server of the other unit of this example,
+# ../../../../10-notes-data, with its own identity: Substrate puts a short-lived token of the running agent into
+# each call, and agentgateway lets in only the agents of this namespace.
+# ---------------------------------------------------------------------------
+platform-agent:
+  name: harbour-agent
+  description: >-
+    karchistrate-workloads example 10-opensearch-notes: answers questions from a tenant's notes
+    in OpenSearch, and names the note.
+  systemPrompt: |
+    You are harbour-agent, an example agent of the Karchistrate platform.
+    You answer questions about a harbour from its notes. Always call search_notes before you
+    answer, with a few words of the question. Each result begins with the note's id in square
+    brackets: name the id of every note that you used as your source, exactly as it is there.
+    If no note has the answer, say so and don't guess. You cannot change the notes.
+  mcpServers:
+    - server: ex-10-notes # its publicName
+      description: "The harbour's notes (notes-search) behind agentgateway: search_notes."
+      tools: [search_notes]

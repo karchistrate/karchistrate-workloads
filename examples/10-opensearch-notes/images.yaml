@@ -1,0 +1,13 @@
+# The image built from this example (docs/adr/0002-workload-images.md).
+# tag = inputs-<sha256 of the Git tree hashes of `inputs`>[:12]; the files in
+# `pins` have the digest (scripts/images/pin.sh examples/10-opensearch-notes).
+images:
+  - name: opensearch-notes
+    repository: ghcr.io/karchistrate/workloads/examples/10-opensearch-notes/opensearch-notes
+    context: .
+    dockerfile: examples/10-opensearch-notes/Dockerfile
+    inputs:
+      - examples/10-opensearch-notes/notes
+      - examples/10-opensearch-notes/Dockerfile
+    pins:
+      - examples/10-notes-data/deploy/envs/kind/values.yaml

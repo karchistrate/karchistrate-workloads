@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# The data of example 10-opensearch-notes (../../../../10-opensearch-notes): who writes it, and who reads it
+# for the agent. Both are the same image (Rust, ../../../../10-opensearch-notes/notes), and neither has a password.
+#
+#   notes-writer   makes the index ex-10-notes and writes the notes     opensearch.readWrite
+#   notes-search   the MCP server with one tool, search_notes           opensearch.read
+#
+# Each signs in to OpenSearch with the token of its own ServiceAccount. What the two may do there is in the
+# tenant's document (examples/_tenants/kind/examples/tenant.yaml), not here.
+#
+# Agents reach notes-search only through the platform's agentgateway, /mcp/actors/ex-10-notes, and only the
+# agents of ex-10-opensearch-notes.
+# ---------------------------------------------------------------------------
+platform-app:
+  name: notes-writer
+  # scripts/images/pin.sh examples/10-opensearch-notes
+  image: ghcr.io/karchistrate/workloads/examples/10-opensearch-notes/opensearch-notes@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  args: [write]
+  env:
+    NOTES_INDEX: ex-10-notes
+    NOTES_FILE: /etc/notes/notes.json
+  files:
+    # {code} is a new random value at every start. Only one note has it.
+    /etc/notes/notes.json: |
+      [
+        {"id": "harbour-locker", "title": "The harbour master's locker",
+         "text": "The locker behind the harbour office opens with the code {code}. It holds two flares."},
+        {"id": "night-ferry", "title": "The night ferry",
+         "text": "The last ferry leaves at 23:40 from pier 3. In fog it waits for the pilot boat."},
+        {"id": "lamp-rounds", "title": "Checking the lamps",
+         "text": "The lamps on the north mole are checked every Monday. The harbour office repairs them."}
+      ]
+  # Ready only once every note is in the index, so the unit isn't Healthy before.
+  probes: {readiness: /readyz, liveness: /healthz}
+  # Two at once would write two codes.
+  recreate: true
+  opensearch:
+    enabled: true
+    indices:
+      - name: ex-10-notes
+        settings: {index: {number_of_shards: 1, number_of_replicas: 1}}
+        mappings:
+          dynamic: strict
+          properties:
+            title: {type: text, analyzer: english}
+            text: {type: text, analyzer: english}
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+
+platform-mcp:
+  name: notes-search
+  image: ghcr.io/karchistrate/workloads/examples/10-opensearch-notes/opensearch-notes@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  args: [serve]
+  env:
+    NOTES_INDEX: ex-10-notes
+    NOTES_ALLOWED_HOSTS: $(MCP_HOST)
+  opensearch: {enabled: true}
+  publicName: ex-10-notes
+  callers:
+    - {namespace: ex-10-opensearch-notes, tools: [search_notes]}
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}

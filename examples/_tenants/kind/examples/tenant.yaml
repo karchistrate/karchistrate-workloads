@@ -60,6 +60,9 @@ spec:
               - {name: title, maxLength: 80}
               - {name: text, maxLength: 500}
         - name: ex-09-private-repo
+        - name: ex-10-opensearch-notes
+          runs: [agents]
+        - name: ex-10-notes-data
       # For each namespace.
       quota: {pods: 20, cpu: "1", memory: 2Gi, storage: 1Gi}
     images:                         # besides the platform's own registry
@@ -78,6 +81,10 @@ spec:
         - {name: ex-05-edge-exposure-users, roles: [ex-05-edge-exposure-user]}
     secrets:                        # deploy.sh of 06 writes the value, as the one who runs the platform
       - {name: dummyjson, namespaces: [ex-06-egress-and-secrets]}
+    opensearch:                     # 10: one account writes the notes, the other one searches them for the agent
+      indexPatterns: [ex-10-*]
+      readWrite: [ex-10-notes-data/notes-writer]
+      read: [ex-10-notes-data/notes-search]
     egress:
       origins: ["https://dummyjson.com"] # 06
     gateway:
