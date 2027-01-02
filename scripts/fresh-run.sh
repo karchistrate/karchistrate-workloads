@@ -23,7 +23,7 @@
 #   FRESH_DIR         everything it writes, except the logs (~/.local/state/karchistrate/fresh)
 #   ANTHROPIC_API_KEY, OPENAI_API_KEY
 #                     optional. Without the key of the platform's default provider (its setting models.default, Claude
-#                     today), the examples with an agent don't run
+#                     today), the examples with an agent don't run. OpenSearch's agents always need OpenAI's key too
 # Exit code: as weekly-run.sh. 75, not now, also if this machine has a cluster of the same name.
 #
 # It can't reach another cluster. Everything runs without your environment and with a HOME of
@@ -207,6 +207,7 @@ suites() {
     openai) [[ -z "${OPENAI_API_KEY:-}" ]] || have+="model-key " ;;
     *) ex_warn "the platform doesn't say which provider is the default, so no agent is tested" ;;
   esac
+  [[ -z "${OPENAI_API_KEY:-}" ]] || have+="openai-key "
   while read -r name needs; do
     [[ -n "$name" && "$name" != "#"* ]] || continue
     missing=""

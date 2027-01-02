@@ -1,7 +1,8 @@
 # What each suite needs to be on a fresh cluster (scripts/fresh-run.sh): <suite> [<need>...]
 # A suite runs if everything it needs is there. A need is a product of the platform, as its
 # `kind/scripts/quickstart.sh products` lists them, or `model-key`: the key of the platform's default
-# provider is set (setting models.default), so that agents get answers. Keycloak and what it needs is always there. A product's own needs don't have to be repeated.
+# provider is set (setting models.default), so that agents get answers, or `openai-key`: OpenAI's key is set, which
+# OpenSearch's embeddings need with every provider. Keycloak and what it needs is always there. A product's own needs don't have to be repeated.
 # scripts/test.sh fails if a suite has no line.
 
 argocd
@@ -9,6 +10,7 @@ spark-smoke         spark
 kafka-smoke         kafka
 # --lake reads the tables that spark-smoke writes.
 clickhouse          clickhouse spark
+opensearch-agents   opensearch kagent model-key openai-key
 
 00-smoke
 01-hello-agent      kagent model-key

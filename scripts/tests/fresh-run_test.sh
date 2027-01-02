@@ -130,6 +130,7 @@ fresh
 ANTHROPIC_API_KEY=key expect_exit 0 "with the key of the default provider, the examples with an agent run too"
 agents_ran() { grep -qx 'verify-all --only argocd,00-smoke,01-hello-agent,02-mcp-actor-jwt,03-per-user-tools,05-edge-exposure,06-egress-and-secrets' "$STATE/calls"; }
 agents_ran || fail "the suites"
+says "opensearch-agents: no opensearch openai-key" # its embeddings are always OpenAI's
 grep -qx ANTHROPIC_API_KEY=key "$STATE/env" || fail "the platform doesn't get the key"
 fresh
 OPENAI_API_KEY=key expect_exit 0 "with only the key of another provider, they don't"
