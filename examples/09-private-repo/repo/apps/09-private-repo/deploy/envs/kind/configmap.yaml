@@ -1,0 +1,7 @@
+# The only file of the private repo. lib.sh (push) fills in a new random value with each push.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: private
+data:
+  value: "@VALUE@"

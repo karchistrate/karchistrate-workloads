@@ -23,4 +23,5 @@ tokens
 06-egress-and-secrets  kagent model-key
 07-ambient-agent    kagent kafka argo-workflows model-key
 08-approval-gate    kagent argo-workflows model-key
+09-private-repo
 11-kafka-markets    spark clickhouse

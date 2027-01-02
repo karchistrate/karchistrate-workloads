@@ -23,6 +23,9 @@
 #   ex_kc_sa_grant <clientId> <role...>      grant realm roles to a client's service account
 #   ex_kc_client_id <clientId>               the client's internal id, empty if absent
 #   ex_kc_client_wait <clientId>             wait until the operator has created the client
+#   ex_kc_client_reconciled <clientId> <role...>   wait until the platform's reconciler has given a
+#                                            tenant's client its device flow, its own name as
+#                                            audience, and these roles in its tokens (ADR 0015)
 #   ex_kc_client_device_flow <clientId>      allow the device flow: the operator ignores
 #                                            DEVICE in a KeycloakOIDCClient's loginFlows
 #   ex_kc_client_audience <clientId> <aud>   put an audience into the client's access tokens
@@ -38,7 +41,8 @@
 #   EX_KC_NAMESPACE  keycloak   EX_KC_REALM  platform
 # Each kcadm call starts a JVM. Call ex_kc_login once in the script's own shell
 # (not inside $(...)) first, so the pod lookup and login happen only once.
-# Realm roles and groups an example creates are named ex-<NN-name>-* so its
+# A unit of the tenant `examples` doesn't create roles and groups: they are in the tenant's document.
+# Those that another example creates are named ex-<NN-name>-* so its
 # ex_extra_leftovers can find them (ex_kc_example_roles, ex_kc_example_groups).
 # ---------------------------------------------------------------------------
 
@@ -155,6 +159,24 @@ ex_kc_client_wait() {
     sleep 3
   done
   ex_ok "client $client exists in realm $EX_KC_REALM"
+}
+
+ex_kc_client_reconciled() {
+  local client="$1" cid json roles deadline=$((SECONDS + 180)); shift
+  ex_kc_client_wait "$client"
+  cid="$(ex_kc_client_id "$client")"
+  roles="$(printf '%s\n' "$@" | jq -R . | jq -sc .)"
+  while :; do
+    json="$(ex_kcadm get "clients/$cid" -r "$EX_KC_REALM")" || return 1
+    if jq -e '.attributes["oauth2.device.authorization.grant.enabled"] == "true"
+        and any(.protocolMappers[]?; .protocolMapper == "oidc-audience-mapper")' >/dev/null <<<"$json" \
+      && ex_kcadm get "clients/$cid/scope-mappings/realm" -r "$EX_KC_REALM" | jq -e --argjson r "$roles" '$r - [.[].name] == []' >/dev/null; then
+      ex_ok "client $client has its device flow, audience and roles from the platform"
+      return 0
+    fi
+    (( SECONDS < deadline )) || ex_die "the platform hasn't set up client $client after 180s (kubectl -n $EX_KC_NAMESPACE logs deploy/keycloak-realm-reconciler)."
+    sleep 5
+  done
 }
 
 ex_kc_client_device_flow() {

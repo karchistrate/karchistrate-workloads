@@ -4,7 +4,7 @@
 #
 # Only Substrate's egress gateway can mint actor JWTs, and only for a request
 # from a running actor. So a probe is an actor too: raw Substrate objects (no
-# kagent, no LLM) running probe/actor.sh on this example's WorkerPool, with an
+# kagent, no LLM) running probe/actor.sh on the WorkerPool of this namespace, with an
 # egress policy like the one kagent compiles from the RemoteMCPServer. Atespace
 # and audience are free, so the route also gets genuine tokens it must refuse.
 #
@@ -27,7 +27,7 @@ PROBE_POD="probe-pod"
 
 _probe_template() { # <name> <atespace>
   jq -n --arg name "$1" --arg atespace "$2" --arg image "$CURL_IMAGE" --rawfile script "$EX_DIR/probe/actor.sh" \
-    --arg gateway "$GATEWAY_URL" --arg server "$SERVER_URL" --arg pool "$AGENT" --arg ns "$EX_NAMESPACE" '{
+    --arg gateway "$GATEWAY_URL" --arg server "$SERVER_URL" --arg pool agents --arg ns "$EX_NAMESPACE" '{
       metadata: {$atespace, $name},
       workerSelector: {matchLabels: {"kagent.dev/worker-pool-name": $pool, "kagent.dev/worker-pool-namespace": $ns}},
       containers: [{name: "probe", $image, command: ["sh", "-c", $script],

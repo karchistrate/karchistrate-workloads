@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# approval-mcp: the MCP server with one tool, request_notice (`approval-gate serve`,
+# ../../../../../08-approval-gate/gate). It
+# creates a Workflow from the fixed template and reads it back. Its ServiceAccount may do
+# only that (rbac.yaml), and the platform's admission policies check what it creates. The
+# namespace is a gate in the tenant's document. An agent's namespace can't be one: it has only
+# agents.
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: approval-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+# The workflow's steps. They report their result to Argo; gate-publish may also create
+# the notice.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gate-notify
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gate-publish
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: approval-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    app.kubernetes.io/name: approval-mcp
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: approval-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: approval-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: approval-mcp
+        # Only the rules in network-policies.yaml let somebody in, and not the platform's for a tenant.
+        platform.karchistrate.dev/own-ingress: "true"
+    spec:
+      serviceAccountName: approval-mcp
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: approval-mcp
+          # scripts/images/pin.sh examples/08-approval-gate
+          image: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate@sha256:672cacd1b2bb40938a9a76f7cf92d0774c0b2e95deab1fb5ac4b119663d8a274
+          args: [serve]
+          env:
+            - {name: GATE_NAMESPACE, value: ex-08-notice-gate}
+            # The Host agentgateway sends: the backend's static target (gateway.yaml).
+            - {name: GATE_ALLOWED_HOSTS, value: approval-mcp.ex-08-notice-gate.svc.cluster.local}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

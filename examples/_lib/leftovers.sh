@@ -3,12 +3,15 @@
 # ex_leftovers: prove teardown is complete. Lists every listable resource type,
 # cluster-wide, with the example's label selector
 # (examples.platform.karchistrate.dev/name=<NN-name>) and fails if anything is
-# left. An example with state outside Kubernetes (Keycloak roles, registry
+# left. For units of the tenant `examples` it also looks for what Argo CD made for them (tenant.sh),
+# which has no label of ours. An example with state outside Kubernetes (Keycloak roles, registry
 # entries) defines ex_extra_leftovers, which prints one line per leftover.
 # ---------------------------------------------------------------------------
 
 # shellcheck source=config.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
+# shellcheck source=tenant.sh
+source "$(dirname "${BASH_SOURCE[0]}")/tenant.sh"
 
 ex_leftovers() {
   local types out errf rc=0 extra=""
@@ -28,7 +31,11 @@ ex_leftovers() {
     extra="$(ex_extra_leftovers)"
   fi
 
-  if [[ -n "$out" || -n "$extra" ]]; then
+  if (( ${#EX_UNITS[@]} )); then
+    extra+=$'\n'"$(ex_units_objects)" || ex_die "the query for what the units made failed, so teardown is not proven complete."
+  fi
+
+  if [[ -n "$out" || -n "${extra//$'\n'/}" ]]; then
     printf '%s\n%s\n' "$out" "$extra" | sed '/^$/d; s/^/  leftover /' >&2
     ex_die "teardown left objects behind (above)."
   fi

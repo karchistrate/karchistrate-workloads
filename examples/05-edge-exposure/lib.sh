@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/oidc.sh
@@ -18,35 +18,42 @@ source "$LIB/substrate.sh"
 source "$LIB/leftovers.sh"
 
 ex_init "$(dirname "${BASH_SOURCE[0]}")"
+# The server first: the agent uses it. Each is a unit of the tenant, with a namespace of its own.
+SERVER_UNIT="05-edge-mcp"
+SERVER_NAMESPACE="$(ex_unit_namespace "$SERVER_UNIT")"
+EX_UNITS=("$SERVER_UNIT" "$EX_NAME")
 
 SERVER="edge-mcp"
 AGENT="edge-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
-# The public side (manifests/edge.yaml).
+# The platform's two routes to the Agent, in kagent-system: from the edge, and on agentgateway.
+EDGE_ROUTE="edge-$EX_NAMESPACE"
+AGENT_ROUTE="edge-agent-$EX_NAMESPACE"
+# The public side: one hostname, a route of the unit 05-edge-mcp and one of the platform's.
 EDGE_HOST="ex-05-edge.$EX_DOMAIN"
 MCP_URL="https://$EDGE_HOST/mcp"
 AGENT_URL="https://$EDGE_HOST/agents/$AGENT_REF"
 # What the edge protects, inside the cluster.
-SERVER_URL="http://$SERVER.$EX_NAMESPACE.svc.cluster.local:8080/mcp"
+SERVER_URL="http://$SERVER.$SERVER_NAMESPACE.svc.cluster.local:8080/mcp"
 CONTROLLER_URL="http://kagent-controller.kagent-system.svc.cluster.local:8083/agents/$AGENT_REF"
 # curl 8.24.0 (amd64 + arm64): the plain probe pod.
 CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 
-# The client outside users sign in with, and the audience of its tokens.
-CLIENT="$EX_APP-cli"
-AUDIENCE="$EX_APP"
-# The realm role the edge requires, and the group that grants it.
-ROLE="$EX_APP-user"
-GROUP="$EX_APP-users"
+# The client outside users sign in with. Its name is the audience of its tokens.
+CLIENT="$EX_NAMESPACE-cli"
+AUDIENCE="$CLIENT"
+# The realm role the edge requires, and the group that grants it: in the tenant's document.
+ROLE="$EX_NAMESPACE-user"
+GROUP="$EX_NAMESPACE-users"
 
 # Two throwaway Keycloak users: alice may use the edge and nothing else; bob may use
 # every agent in the kagent UI, but not the edge. Their random passwords are in one
-# Secret in the example namespace. deploy.sh creates all of this, teardown.sh deletes it.
+# Secret in the example namespace. deploy.sh creates them, teardown.sh deletes them.
 USERS=(alice bob)
 declare -A USER_GROUPS=([alice]="$GROUP" [bob]="kagent-users")
 USERS_SECRET="$AGENT-users"
 
-username() { printf '%s-%s\n' "$EX_APP" "$1"; }
+username() { printf '%s-%s\n' "$EX_NAMESPACE" "$1"; }
 
 # user_password <alice|bob>: the stored password, empty if there is none.
 user_password() {

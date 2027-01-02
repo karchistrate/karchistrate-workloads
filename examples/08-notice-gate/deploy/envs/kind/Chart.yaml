@@ -1,0 +1,4 @@
+apiVersion: v2
+name: 08-notice-gate
+version: 0.0.0
+description: Plain manifests. A chart only because the platform gives its domain to charts.

@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/kagent.sh
@@ -20,7 +20,7 @@ ex_require base64 curl jq sha256sum yq
 
 AGENT="account-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
-EGRESS_POLICY="dummyjson"
+EGRESS_POLICY="$AGENT-dummyjson"
 # model_host: where the platform's shared model is, which kagent grants on its own. The platform's setting models.default decides.
 model_host() {
   local provider
@@ -37,7 +37,7 @@ CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da
 # The throwaway Keycloak user (group kagent-users only) and the Secret, in the
 # example namespace, that holds its random password. Not synced by Argo CD:
 # deploy.sh creates both, teardown.sh deletes both.
-EX_USER="$EX_APP"
+EX_USER="$EX_NAMESPACE"
 EX_USER_GROUPS=(kagent-users)
 EX_USER_SECRET="$AGENT-user"
 

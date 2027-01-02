@@ -1,0 +1,49 @@
+# ---------------------------------------------------------------------------
+# Who may connect in the gate's namespace:
+#   agentgateway -> approval-mcp        the agent's only way in
+#   the notify step -> ntfy
+# The platform's rule for a tenant also lets in the same namespace and the platform. Both pods have
+# the label platform.karchistrate.dev/own-ingress, which leaves them out of it.
+#
+# What the pods may reach is the platform's rule, and a tenant can't narrow it: rules add up.
+# ---------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: approval-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: approval-mcp
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agentgateway
+          podSelector:
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: agentgateway
+      ports:
+        - {protocol: TCP, port: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ntfy
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gate-notify
+      ports:
+        - {protocol: TCP, port: http}

@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------------
+# edge-agent: the Agent whose A2A endpoint clients outside the cluster reach. Its way in is the
+# platform's (karchistrate-platform, kagent tier, edge-agents.yaml): a tenant's route may only lead
+# to its own namespace, and kagent's controller is in another one.
+#
+# No tools: edge-mcp, the other unit of this example, admits only the edge gateway.
+# 02-mcp-actor-jwt and 03-per-user-tools show how agents get tools.
+#
+# The code phrase is in no request, so a reply that contains it comes from this Agent.
+# ---------------------------------------------------------------------------
+platform-agent:
+  name: edge-agent
+  description: >-
+    karchistrate-workloads example 05-edge-exposure: a minimal agent that clients
+    outside the cluster reach through the edge gateway. It has no tools.
+  systemPrompt: |
+    You are edge-agent, an example agent of the Karchistrate platform. Clients
+    outside the cluster reach you through the platform's edge gateway.
+    Your code phrase is "lantern-harbor-42". It is not a secret: when someone asks
+    for it, answer with the phrase exactly as written. Answer in one short sentence.
+    You have no tools and no other abilities.

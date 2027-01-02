@@ -1,12 +1,12 @@
 # shellcheck shell=bash
 # ---------------------------------------------------------------------------
 # Probes for verify.sh: sandboxes that do what the Agent wouldn't. A probe is a raw
-# Substrate actor (no kagent, no model) on this example's WorkerPool that runs
-# probe/*.sh. Its egress policy is compiled from manifests/egress.yaml the way kagent
+# Substrate actor (no kagent, no model) on the WorkerPool of this namespace that runs
+# probe/*.sh. Its egress policy is compiled from the Agent's EgressPolicy the way kagent
 # does it (egress_policy), so a probe has exactly what the EgressPolicy grants; verify.sh
 # compares it with the policy of the Agent's own actor.
 #
-#   egress_policy             Substrate's form of manifests/egress.yaml, as JSON
+#   egress_policy             Substrate's form of the EgressPolicy in the cluster, as JSON
 #   probe_actor <name> <atespace> <kind> <egress policy JSON>
 #                        run the probe as actor <atespace>/probe-<name>-<random>; prints
 #                        its PROBE and SCAN lines. kind: full, or site (only the calls to
@@ -25,8 +25,9 @@ PROBE_POD="probe-pod"
 # Holds no credential. checks.sh creates it for one probe.
 PROBE_SECRET="probe-secret"
 
+egress_policy_object() { kubectl -n "$EX_NAMESPACE" get egresspolicies.api.kagent.dev "$EGRESS_POLICY" -o json; }
 egress_policy() {
-  yq -o=json "$EX_DIR/manifests/egress.yaml" | jq -c --arg ns "$EX_NAMESPACE" '{rules: [.spec.destinations[]
+  egress_policy_object | jq -c --arg ns "$EX_NAMESPACE" '{rules: [.spec.destinations[]
     | (.origin | capture("^https://(?<host>[^:/]+)(:(?<port>[0-9]+))?$")) as $o
     | {https: {hostnames: [$o.host], ports: {numbers: [($o.port // "443" | tonumber)]},
                effects: {replaceHeaders: [.authentication | {header, prefix,
@@ -46,7 +47,7 @@ _probe_env() { # <kind> <decoy>
 }
 
 _probe_template() { # <name> <atespace> <env JSON>
-  jq -n --arg name "$1" --arg atespace "$2" --argjson env "$3" --arg image "$CURL_IMAGE" --arg pool "$AGENT" --arg ns "$EX_NAMESPACE" \
+  jq -n --arg name "$1" --arg atespace "$2" --argjson env "$3" --arg image "$CURL_IMAGE" --arg pool agents --arg ns "$EX_NAMESPACE" \
     --arg script "$(cat "$EX_DIR"/probe/{requests,actor,scan}.sh; echo 'echo "PROBE done"; sleep 600')" '{
       metadata: {$atespace, $name},
       workerSelector: {matchLabels: {"kagent.dev/worker-pool-name": $pool, "kagent.dev/worker-pool-namespace": $ns}},

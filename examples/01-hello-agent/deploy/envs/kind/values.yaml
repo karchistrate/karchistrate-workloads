@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# A declarative kagent 1.0 Agent, with the platform's chart. It makes the Agent (WHAT it does)
+# and its Harness (WHERE it runs: on the WorkerPool `agents`, which the platform makes in every
+# namespace with agents). No tools: this example only proves the lifecycle
+# Agent -> Substrate actor template + golden tag -> one actor per session.
+#
+# The model is the platform's shared ModelConfig kagent/shared-default, the chart's default. Its
+# API key never leaves `kagent`: Substrate's egress gateway injects it. The platform's setting
+# models.default says whether it is Claude or OpenAI. An agent that needs one of them sets
+# `model: {name: shared-anthropic, namespace: kagent}`, or shared-openai.
+# ---------------------------------------------------------------------------
+platform-agent:
+  name: hello-agent
+  description: >-
+    karchistrate-workloads example 01-hello-agent: a minimal declarative agent
+    that greets the caller. It has no tools.
+  systemPrompt: |
+    You are hello-agent, the first example agent of the Karchistrate platform.
+    Answer in one short sentence. When asked to greet, reply with a greeting
+    that contains the word "hello". You have no tools and no other abilities.

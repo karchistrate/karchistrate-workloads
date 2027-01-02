@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/kagent.sh
@@ -38,14 +38,14 @@ CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da
 # its random password. It may call agents and read the registry, not publish: that
 # takes a person in group agentregistry-admins. Not synced by Argo CD:
 # deploy.sh creates both, teardown.sh deletes both.
-EX_USER="$EX_APP"
+EX_USER="$EX_NAMESPACE"
 EX_USER_GROUPS=(kagent-users agentregistry-users)
 EX_USER_SECRET="$AGENT-user"
 
 # With EX_TEST_PUBLISHER=1 (scripts/verify-all.sh) nobody has to sign in: a throwaway
 # publisher does, through the same device flow. It may change the whole catalog, so it
 # exists only while the script writes its entries.
-PUBLISHER="$EX_APP-publisher"
+PUBLISHER="$EX_NAMESPACE-publisher"
 publisher_begin() {
   [[ "${EX_TEST_PUBLISHER:-0}" == 1 ]] || return 0
   local password; password="$(new_password)"

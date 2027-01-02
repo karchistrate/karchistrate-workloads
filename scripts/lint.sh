@@ -18,6 +18,6 @@ yamllint --strict .
 # platform on the cluster (ex_settings in examples/_lib/config.sh). Labels (*.platform.karchistrate.dev) are no domains.
 echo "==> no hard-coded domain"
 if git grep -nIE --untracked '(kind|dev|prod)\.karchistrate\.(dev|test)\b' -- . ':!scripts/lint.sh'; then
-  echo "Error: a domain of an installation, see above. Scripts: \$EX_DOMAIN. Manifests: ConfigMap platform-settings. prereq/: \${settings.domain}. Docs: <domain>." >&2
+  echo "Error: a domain of an installation, see above. Scripts: \$EX_DOMAIN. Charts: .Values.global.platform.domain. Manifests: ConfigMap platform-settings. prereq/: \${settings.domain}. Docs: <domain>." >&2
   exit 1
 fi

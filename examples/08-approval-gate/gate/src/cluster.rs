@@ -1,5 +1,5 @@
 //! The few Kubernetes calls this example makes: get and create. The ServiceAccounts may not
-//! do more (prereq/rbac.yaml). Two calls don't need a full Kubernetes client.
+//! do more (08-notice-gate, rbac.yaml). Two calls don't need a full Kubernetes client.
 
 use std::path::PathBuf;
 use std::time::Duration;

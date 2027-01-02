@@ -9,19 +9,24 @@
 #             envs/<env>/kustomization.yaml -> kubectl kustomize
 #             deploy/chart/ + envs/<env>/values.yaml -> helm template
 #             otherwise the YAML files in envs/<env>/
-#   Examples: examples/<NN-name>/{prereq,manifests}/ (kustomization.yaml if
+#   Examples: examples/<NN-name>/deploy/envs/kind/, a unit of the tenant `examples`: a Helm chart
+#             or YAML files. Rendered as the platform does it, and only for kind, where examples run.
+#             The two that aren't units yet: examples/<NN-name>/{prereq,manifests}/ (kustomization.yaml if
 #             present). Examples are kind-only, so the same files are rendered
 #             for every env; manifests/envs/<env>/ wins if an example has it.
 #             A kustomize Component below manifests/ (an optional part that
 #             deploy.sh adds to the Application) is rendered once more, with it.
 #
 # Usage: scripts/render.sh [env...]          (default: kind dev prod)
+#   CHARTS_DIR=<folder>   take the platform's charts (platform-agent-0.1.0.tgz, ...) from there, and not
+#                         from their registry: to test a version before it is published (platform
+#                         scripts/golden-path/package.sh)
 #
 # The platform's domain is a made-up one. No example may have a domain of its own (deploy.sh takes it from the
 # cluster), so a placeholder that is left, or a route outside of the made-up domain, is an error.
 # Argo CD must have the right to create every object of an example (its Role in prereq/).
 # Output: .render/<env>/<path>.yaml (gitignored)
-# Needs: kubectl, jq, yq, helm (only for charts), kubeconform.
+# Needs: kubectl, jq, yq, helm, kubeconform.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -34,7 +39,7 @@ SCHEMAS=(
   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 )
 
-for tool in kubectl jq yq kubeconform; do command -v "$tool" >/dev/null || { echo "Error: $tool is required." >&2; exit 1; }; done
+for tool in kubectl jq yq helm kubeconform; do command -v "$tool" >/dev/null || { echo "Error: $tool is required." >&2; exit 1; }; done
 
 export EX_DOMAIN=platform.example.test
 # shellcheck source=../examples/_lib/argocd.sh
@@ -63,6 +68,31 @@ render_application() {
   tar -C "$1" --exclude=./crates --exclude=./console --exclude=./experiments -cf - . | tar -C "$copy" -xf -
   jq -r 'to_entries[] | "\(.key): \(.value | tojson)"' <<<"$options" >>"$copy/${2#"$1"}/kustomization.yaml"
   kubectl kustomize "$copy/${2#"$1"}" || rc=1
+  rm -rf "$copy"
+  return "$rc"
+}
+
+# The platform's charts, each downloaded once.
+CHARTS="${CHARTS_DIR:-}"
+if [[ -z "$CHARTS" ]]; then CHARTS="$(mktemp -d)"; trap 'rm -rf "$CHARTS"' EXIT; fi
+
+# render_unit <unit of the tenant> <its deploy/envs/kind> -> stdout: what Argo CD renders. The platform gives a chart
+# these settings (platform infrastructure/charts/platform-tenant), and Argo CD gets the charts that it names.
+render_unit() {
+  local copy name version repository rc=0
+  if [[ ! -f "$2/Chart.yaml" ]]; then render_dir "$2"; return; fi
+  copy="$(mktemp -d)"
+  cp -R "$2/." "$copy"
+  while read -r name version repository; do
+    [[ -n "$name" ]] || continue
+    if [[ ! -f "$CHARTS/$name-$version.tgz" ]]; then
+      helm pull "$repository/$name" --version "$version" --destination "$CHARTS" >/dev/null || { rc=1; break; }
+    fi
+    mkdir -p "$copy/charts" && cp "$CHARTS/$name-$version.tgz" "$copy/charts/"
+  done < <(yq -N -r '.dependencies[]? | [.name, .version, .repository] | join(" ")' "$2/Chart.yaml")
+  (( rc )) || helm template "$EX_TENANT-$1" "$copy" --namespace "ex-$1" --set-json "global=$(jq -nc \
+    --arg domain "$EX_DOMAIN" --arg tenant "$EX_TENANT" '{platform: {environment: "kind", tenant: $tenant, domain: $domain,
+      registry: "ghcr.io/karchistrate/images", snapshots: "gs://ate-snapshots/"}}')" || rc=1
   rm -rf "$copy"
   return "$rc"
 }
@@ -110,7 +140,6 @@ for env in "${ENVS[@]}"; do
     if [[ -f "$envdir/kustomization.yaml" ]]; then
       kubectl kustomize "$envdir" >"$target"
     elif [[ -d "$deploy/chart" ]]; then
-      command -v helm >/dev/null || { echo "Error: helm is required for $unit." >&2; exit 1; }
       helm template "$(basename "$unit")" "$deploy/chart" -f "$envdir/values.yaml" >"$target"
     else
       render_dir "$envdir" >"$target"
@@ -121,6 +150,14 @@ for env in "${ENVS[@]}"; do
   for example in "$ROOT"/examples/[0-9][0-9]-*/; do
     [[ -d "$example" ]] || continue
     name="$(basename "$example")"
+    if [[ -d "${example}deploy" ]]; then
+      [[ "$env" == kind ]] || continue
+      target="$OUT/kind/examples_$name.yaml"
+      if render_unit "$name" "${example}deploy/envs/kind" >"$target"; then check_domain "$target" || errors=$((errors + 1))
+      else echo "Error: examples/$name can't be rendered." >&2; errors=$((errors + 1)); fi
+      rendered=$((rendered + 1))
+      continue
+    fi
     for part in prereq manifests; do
       dir="$example$part"
       [[ "$part" == manifests && -d "$dir/envs/$env" ]] && dir="$dir/envs/$env"

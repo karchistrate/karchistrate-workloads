@@ -1,6 +1,6 @@
 # Images built from this example (docs/adr/0002-workload-images.md).
-# tag = inputs-<sha256 of the Git tree hashes of `inputs`>[:12]; the manifests pin
-# the digest (scripts/images/pin.sh examples/08-approval-gate).
+# tag = inputs-<sha256 of the Git tree hashes of `inputs`>[:12]; the files in
+# `pins` have the digest (scripts/images/pin.sh examples/08-approval-gate).
 images:
   - name: approval-gate
     repository: ghcr.io/karchistrate/workloads/examples/08-approval-gate/approval-gate
@@ -9,3 +9,6 @@ images:
     inputs:
       - examples/08-approval-gate/gate
       - examples/08-approval-gate/Dockerfile
+    pins:
+      - examples/08-notice-gate/deploy/envs/kind/templates/approval-mcp.yaml
+      - examples/08-notice-gate/deploy/envs/kind/templates/workflow-template.yaml

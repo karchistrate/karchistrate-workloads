@@ -335,6 +335,10 @@ WORKLOADS="$(repo "$ROOT")"
 in_use="$(kubectl get "$(kubectl api-resources --verbs=list -o name | paste -sd, -)" --all-namespaces -l "$EX_NAME_LABEL" \
   --ignore-not-found -o json 2>/dev/null | jq -r --arg key "$EX_NAME_LABEL" '[.items[]?.metadata.labels[$key]] | unique | .[]')" \
   || die2 "cannot look for deployed examples."
+# The units of the tenant `examples` have no label of ours: their Applications do, and are named <tenant>-<unit>.
+in_use+=$'\n'"$(kubectl -n "$EX_ARGOCD_NAMESPACE" get applications -l platform.karchistrate.dev/on-demand=true -o json \
+  | jq -r --arg prefix "$EX_TENANT-" '.items[].metadata.name | select(startswith($prefix)) | ltrimstr($prefix)')" \
+  || die2 "cannot look for deployed examples."
 for name in "${SUITES[@]}"; do
   ! grep -qxF "$name" <<<"$in_use" \
     || die2 "example $name is deployed, or left something behind. Run examples/$name/teardown.sh first, or --skip $name."

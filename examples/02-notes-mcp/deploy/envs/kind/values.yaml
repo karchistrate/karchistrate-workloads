@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# notes-mcp: the MCP server of example 02-mcp-actor-jwt (Rust, rmcp; ../../../../02-mcp-actor-jwt/notes-mcp).
+# list_notes reads the notebook, add_note writes to it. It has no credentials and checks none. The chart
+# puts it behind the platform's agentgateway, for agents only:
+#
+#   /mcp/actors/ex-02-notes -> notes-mcp:8080/mcp
+#   layer 3, the route: a valid Substrate actor JWT (issuer, audience, signature)
+#                       of an actor in atespace ex-02-mcp-actor-jwt
+#   layer 4, the tools: list_notes and nothing else. add_note is not listed, and
+#                       calling it is refused before the server sees it.
+#
+# agentgateway keeps the token: the server gets only the verified `sub`, in x-caller-sub. Nothing but the
+# gateway may connect to it.
+# ---------------------------------------------------------------------------
+platform-mcp:
+  name: notes-mcp
+  # scripts/images/pin.sh examples/02-mcp-actor-jwt
+  image: ghcr.io/karchistrate/workloads/examples/02-mcp-actor-jwt/notes-mcp@sha256:15e7c7693d5b0f59647c3a2f18263266f957cbf02172f300734f61bfc00691e5
+  env:
+    # Names the pod, a value that verify.sh can read from the cluster and a model can only know from the tool.
+    NOTES_FIRST_NOTE: This notebook lives in pod $(POD_NAME).
+    NOTES_ALLOWED_HOSTS: $(MCP_HOST)
+  # The notebook is in memory, so there is only one.
+  recreate: true
+  publicName: ex-02-notes
+  callers:
+    - {namespace: ex-02-mcp-actor-jwt, tools: [list_notes]}
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}

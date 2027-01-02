@@ -60,6 +60,13 @@ fails "a refusal by the site means the call reached it" credential_refused "$TMP
 file other <<<'PROBE placeholder 403 actor egress policy denied'
 fails "a sandbox that can't reach the site at all proves nothing" credential_refused "$TMP/other"
 
+# The EgressPolicy as the chart platform-agent makes it from the values. No cluster to ask.
+# shellcheck disable=SC2329  # egress_policy calls it
+egress_policy_object() {
+  T="$EX_TENANT" yq -o=json '.platform-agent.egress[0] | {"spec": {"destinations": [{"origin": .origin, "authentication": {
+    "header": .header // "Authorization", "prefix": .prefix // "Bearer ",
+    "secretKeyRef": {"name": strenv(T) + "-" + .secret, "key": .key}}}]}}' "$DIR/deploy/envs/kind/values.yaml"
+}
 RULES="$(egress_policy)"
 passes "the policy names the Secret that deploy.sh fills" test \
   "$(jq -r '.rules[0].https.effects.replaceHeaders[0].credentialUri' <<<"$RULES")" = "ate-secret://k8s.io/default/$EX_NAMESPACE/$SITE_SECRET/token"

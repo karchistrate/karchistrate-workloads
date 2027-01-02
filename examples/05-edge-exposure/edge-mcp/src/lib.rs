@@ -93,9 +93,9 @@ impl ServerHandler for EdgeServer {
     }
 }
 
-/// `/mcp` and `/healthz`. `allowed_hosts` are the `Host` values clients may send:
-/// the public hostname, because kgateway keeps it. No browser is a client, so any
-/// `Origin` is refused.
+/// `/mcp` and `/healthz`. `allowed_hosts` are the `Host` values clients may send; none
+/// means any. Behind the edge gateway that is enough: nothing else can connect, and its
+/// route has one hostname. No browser is a client, so any `Origin` is refused.
 pub fn app(server: EdgeServer, allowed_hosts: Vec<String>) -> Router {
     let mcp = StreamableHttpService::new(
         move || Ok(server.clone()),

@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/kagent.sh
@@ -22,7 +22,7 @@ AGENT_REF="$EX_NAMESPACE/$AGENT"
 # The throwaway Keycloak user (group kagent-users only) and the Secret, in the
 # example namespace, that holds its random password. Not synced by Argo CD:
 # deploy.sh creates both, teardown.sh deletes both.
-EX_USER="$EX_APP"
+EX_USER="$EX_NAMESPACE"
 EX_USER_GROUPS=(kagent-users)
 EX_USER_SECRET="$AGENT-user"
 

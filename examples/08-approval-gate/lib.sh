@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/oidc.sh
@@ -18,16 +18,21 @@ source "$LIB/substrate.sh"
 source "$LIB/leftovers.sh"
 
 ex_init "$(dirname "${BASH_SOURCE[0]}")"
+# The server first: the agent uses it. Each is a unit of the tenant, with a namespace of its own.
+SERVER_UNIT="08-notice-gate"
+EX_UNITS=("$SERVER_UNIT" "$EX_NAME")
 
 AGENT="notice-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
 SERVER="approval-mcp"
 TEMPLATE="publish-notice"
-# The parameter with the decision: the label of the field in the UI (manifests/gate/workflow-template.yaml).
+# The parameter with the decision: the label of the field in the UI (08-notice-gate, workflow-template.yaml).
 DECISION="approve-or-reject"
-# Where the workflows, the tool server and ntfy run. kagent doesn't watch it.
-GATE_NAMESPACE="$EX_NAMESPACE-workflows"
-# The route's audience (manifests/gate/gateway.yaml = manifests/agent/agent.yaml actorJwt).
+# Where the workflows, the tool server and ntfy run: a gate in the tenant's document.
+GATE_NAMESPACE="$(ex_unit_namespace "$SERVER_UNIT")"
+# The platform's admission policies for this gate: <this>-submit, -decide and -results.
+GATE_POLICY="tenant-$EX_TENANT-$GATE_NAMESPACE"
+# The route's audience (08-notice-gate, gateway.yaml = `server` of the agent).
 AUDIENCE="ex-08-approvals"
 GATEWAY_HOST="agentgateway.agentgateway.svc.cluster.local"
 GATEWAY_URL="http://$GATEWAY_HOST:8080/mcp/actors/ex-08-approvals"
@@ -37,19 +42,17 @@ SERVER_URL="http://$SERVER.$GATE_NAMESPACE.svc.cluster.local:8080/mcp"
 # curl 8.24.0 (amd64 + arm64): the probe actors.
 CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 
-# The realm role that may approve (platform: argo-workflows tier, manifests/approval-gates.yaml)
-# and the group that grants it.
-APPROVER_ROLE="$EX_APP-approver"
-APPROVERS="$EX_APP-approvers"
+# Who may approve, in every gate: the platform's group, never a tenant's.
+APPROVERS="approval-gate-approvers"
 
 # Two throwaway Keycloak users: `asker` may talk to the agent, `approver` may approve.
 # Neither may do the other's part. Their random passwords are in one Secret in the
-# workflows' namespace, because kagent's tools can read Secrets in the agent's.
+# gate's namespace, because kagent's tools can read Secrets in the agent's.
 USERS=(asker approver)
 declare -A USER_GROUPS=([asker]="kagent-users" [approver]="$APPROVERS")
 USERS_SECRET="gate-users"
 
-username() { printf '%s-%s\n' "$EX_APP-user" "$1"; }
+username() { printf '%s-%s\n' "$EX_NAMESPACE-user" "$1"; }
 
 new_password() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 
@@ -93,13 +96,6 @@ ntfy_secrets_ensure() {
     printf 'username=%s\npassword=%s\n' "$user" "$password" | secret_apply "ntfy-$user"
   done
   ex_ok "ntfy users publisher and reader: Secrets in $GATE_NAMESPACE"
-}
-
-# approver_role_ensure: the realm role, its way into the token, and its group.
-approver_role_ensure() {
-  ex_kc_role_ensure "$APPROVER_ROLE" "Example $EX_NAME: may approve or reject an agent's request."
-  ex_kc_role_to_token "$APPROVER_ROLE" argo-workflows
-  ex_kc_group_ensure "$APPROVERS" "$APPROVER_ROLE"
 }
 
 # agent_objects [template-uid...]: the Agent's Substrate objects in its atespace

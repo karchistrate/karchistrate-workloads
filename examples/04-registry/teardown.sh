@@ -40,26 +40,25 @@ else
   ex_ok "Keycloak user $EX_USER absent: no sessions to delete"
 fi
 
-ex_app_delete
-ex_prereq_delete
+ex_units_delete
 ex_kc_user_delete "$EX_USER"
 ex_kc_user_delete "$PUBLISHER" # left by a deploy.sh that was killed
 kubectl -n "$EX_NAMESPACE" delete secret "$EX_USER_SECRET" --ignore-not-found >/dev/null
 ex_ok "Secret $EX_NAMESPACE/$EX_USER_SECRET deleted"
 
 # Out-of-cluster state for ex_leftovers: registry entries, the user, the Agent's
-# Substrate objects, probes, and pods (the worker pod carries no example label). The platform owns
-# the namespace and its (then empty) atespace.
+# Substrate objects, probes, and pods. The platform owns the namespaces
+# with their worker pod, and the (then empty) atespace.
 ex_extra_leftovers() {
   [[ -z "$REGISTRY_LEFTOVERS" ]] || printf '%s\n' "$REGISTRY_LEFTOVERS"
   [[ -z "$(ex_kc_user_id "$EX_USER")" ]] || echo "keycloak user $EX_USER"
   [[ -z "$(ex_kc_user_id "$PUBLISHER")" ]] || echo "keycloak user $PUBLISHER"
   agent_objects "${TEMPLATE_UIDS[@]}" || echo "substrate atespace $EX_NAMESPACE: query failed"
   probe_leftovers
-  kubectl -n "$EX_NAMESPACE" get pods -o name | sed 's/^/kubernetes /'
+  ex_units_pods | sed 's/^/kubernetes /'
 }
 
-ex_log "Waiting for kagent's GC to delete $AGENT's Substrate objects and the worker pod (up to ${EX_TIMEOUT}s)"
+ex_log "Waiting for kagent's GC to delete $AGENT's Substrate objects (up to ${EX_TIMEOUT}s)"
 deadline=$((SECONDS + EX_TIMEOUT))
 while [[ -n "$(ex_extra_leftovers)" ]] && (( SECONDS < deadline )); do sleep 10; done
 ex_leftovers

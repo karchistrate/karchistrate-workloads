@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# notes-agent and the MCP server it uses. Every call carries the agent's OWN identity:
+# Substrate's egress gateway replaces a placeholder with a short-lived JWT of the executing
+# actor (sub actor/ex-02-mcp-actor-jwt/<actor>). There is no secret and no shared account.
+#
+#   layer 1, this Agent: the model is offered list_notes only. Not a security
+#            boundary: verify.sh calls the gateway from an actor that ignores it.
+#   layer 2, egress: the sandbox reaches the origins of this Agent's MCP servers
+#            and model, nothing else. Compiled by kagent, enforced by Substrate.
+#
+# The server is the other unit of this example, ../../../../02-notes-mcp.
+# ---------------------------------------------------------------------------
+platform-agent:
+  name: notes-agent
+  description: >-
+    karchistrate-workloads example 02-mcp-actor-jwt: reads a small notebook through
+    an MCP server that authorizes the agent's own identity.
+  systemPrompt: |
+    You are notes-agent, an example agent of the Karchistrate platform.
+    You can read a small notebook with the list_notes tool. Always call it before
+    you answer a question about the notes, and quote the notes exactly.
+    You cannot change the notebook. If asked to, say so in one sentence.
+  mcpServers:
+    - server: ex-02-notes # its publicName
+      description: "The example's notebook (notes-mcp) behind agentgateway: list_notes."
+      tools: [list_notes]

@@ -4,8 +4,8 @@
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../_lib" && pwd)"
 # shellcheck source=../_lib/guard.sh
 source "$LIB/guard.sh"
-# shellcheck source=../_lib/argocd.sh
-source "$LIB/argocd.sh"
+# shellcheck source=../_lib/tenant.sh
+source "$LIB/tenant.sh"
 # shellcheck source=../_lib/keycloak.sh
 source "$LIB/keycloak.sh"
 # shellcheck source=../_lib/kagent.sh
@@ -16,22 +16,26 @@ source "$LIB/substrate.sh"
 source "$LIB/leftovers.sh"
 
 ex_init "$(dirname "${BASH_SOURCE[0]}")"
+# The server first: the agent uses it. Each is a unit of the tenant, with a namespace of its own.
+SERVER_UNIT="02-notes-mcp"
+SERVER_NAMESPACE="$(ex_unit_namespace "$SERVER_UNIT")"
+EX_UNITS=("$SERVER_UNIT" "$EX_NAME")
 
 AGENT="notes-agent"
 AGENT_REF="$EX_NAMESPACE/$AGENT"
 SERVER="notes-mcp"
-# The route's audience (manifests/gateway.yaml = manifests/agent.yaml actorJwt).
+# The route's audience (`publicName` of 02-notes-mcp = `server` of the agent).
 AUDIENCE="ex-02-notes"
 GATEWAY_HOST="agentgateway.agentgateway.svc.cluster.local"
 GATEWAY_URL="http://$GATEWAY_HOST:8080/mcp/actors/ex-02-notes"
-SERVER_URL="http://$SERVER.$EX_NAMESPACE.svc.cluster.local:8080/mcp"
+SERVER_URL="http://$SERVER.$SERVER_NAMESPACE.svc.cluster.local:8080/mcp"
 # curl 8.24.0 (amd64 + arm64): the probe actors and the plain probe pod.
 CURL_IMAGE="docker.io/curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
 
 # The throwaway Keycloak user (group kagent-users only) and the Secret, in the
 # example namespace, that holds its random password. Not synced by Argo CD:
 # deploy.sh creates both, teardown.sh deletes both.
-EX_USER="$EX_APP"
+EX_USER="$EX_NAMESPACE"
 EX_USER_GROUPS=(kagent-users)
 EX_USER_SECRET="$AGENT-user"
 

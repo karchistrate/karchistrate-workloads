@@ -12,26 +12,26 @@ check() {
 }
 
 server_pod() {
-  kubectl -n "$EX_NAMESPACE" get pods -l "app.kubernetes.io/name=$SERVER" --field-selector=status.phase=Running \
+  kubectl -n "$SERVER_NAMESPACE" get pods -l "app.kubernetes.io/name=$SERVER" --field-selector=status.phase=Running \
     -o jsonpath='{.items[0].metadata.name}'
 }
 # One JSON line per tool call that reached the server: .tool .caller .token_received
 server_calls() {
-  kubectl -n "$EX_NAMESPACE" logs "deployment/$SERVER" --tail=-1 | jq -cR 'fromjson? | select(.message == "tool call")'
+  kubectl -n "$SERVER_NAMESPACE" logs "deployment/$SERVER" --tail=-1 | jq -cR 'fromjson? | select(.message == "tool call")'
 }
 
 gateway_accepted() {
   local name json
   for name in "$SERVER-actors" "$SERVER-tools"; do
-    json="$(kubectl -n "$EX_NAMESPACE" get agentgatewaypolicies.agentgateway.dev "$name" -o json)" || return 1
+    json="$(kubectl -n "$SERVER_NAMESPACE" get agentgatewaypolicies.agentgateway.dev "$name" -o json)" || return 1
     jq -e '[.status.ancestors[]?.conditions[]?] | (length > 0) and all(.status == "True")' >/dev/null <<<"$json" \
       || { jq -c '.status' <<<"$json" >&2; return 1; }
   done
-  for name in "$SERVER" substrate-idp; do
-    [[ "$(kubectl -n "$EX_NAMESPACE" get agentgatewaybackends.agentgateway.dev "$name" \
+  for name in "$SERVER" "$SERVER-substrate-idp"; do
+    [[ "$(kubectl -n "$SERVER_NAMESPACE" get agentgatewaybackends.agentgateway.dev "$name" \
       -o jsonpath='{.status.conditions[?(@.type=="Accepted")].status}')" == True ]] || return 1
   done
-  json="$(kubectl -n "$EX_NAMESPACE" get httproutes.gateway.networking.k8s.io "$SERVER-actors" -o json)" || return 1
+  json="$(kubectl -n "$SERVER_NAMESPACE" get httproutes.gateway.networking.k8s.io "$SERVER-actors" -o json)" || return 1
   jq -e '[.status.parents[]?.conditions[]?] | (length > 0) and all(.status == "True")' >/dev/null <<<"$json"
 }
 

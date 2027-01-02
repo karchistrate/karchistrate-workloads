@@ -12,11 +12,21 @@ use tower::ServiceExt;
 const HOST: (&str, &str) = ("host", "edge.test");
 const ALICE: [(&str, &str); 2] = [(CALLER_SUB, "id-a"), (CALLER_NAME, "alice")];
 
-fn server() -> Router {
-    app(EdgeServer::new("the notice"), vec![HOST.1.to_owned()])
+fn server(hosts: &[&str]) -> Router {
+    let hosts = hosts.iter().map(|h| (*h).to_owned()).collect();
+    app(EdgeServer::new("the notice"), hosts)
 }
 
 async fn post(headers: &[(&str, &str)], method: &str, params: Value) -> (StatusCode, Value) {
+    post_to(server(&[HOST.1]), headers, method, params).await
+}
+
+async fn post_to(
+    server: Router,
+    headers: &[(&str, &str)],
+    method: &str,
+    params: Value,
+) -> (StatusCode, Value) {
     let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
     let mut request = Request::post("/mcp")
         .header("content-type", "application/json")
@@ -26,7 +36,7 @@ async fn post(headers: &[(&str, &str)], method: &str, params: Value) -> (StatusC
         request = request.header(*name, *value);
     }
     let request = request.body(Body::from(body.to_string())).unwrap();
-    let response = server().oneshot(request).await.unwrap();
+    let response = server.oneshot(request).await.unwrap();
     let status = response.status();
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     let answer = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
@@ -95,5 +105,18 @@ async fn another_host_and_every_browser_origin_are_refused() {
     for headers in [evil_host, evil_origin, own_origin] {
         let (status, _) = post(&headers, "tools/list", json!({})).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{headers:?}");
+    }
+}
+
+#[tokio::test]
+async fn without_a_list_every_host_but_still_no_browser() {
+    for (origin, expected) in [
+        (None, StatusCode::OK),
+        (Some("https://any.example"), StatusCode::FORBIDDEN),
+    ] {
+        let mut headers = [&[("host", "any.example")], &ALICE[..]].concat();
+        headers.extend(origin.map(|o| ("origin", o)));
+        let (status, _) = post_to(server(&[]), &headers, "tools/list", json!({})).await;
+        assert_eq!(status, expected, "{origin:?}");
     }
 }

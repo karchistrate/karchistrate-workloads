@@ -25,18 +25,8 @@ trap 'probe_cleanup; exit 130' INT TERM
 # shellcheck source=checks.sh
 source "$EX_DIR/checks.sh"
 
-app_synced() {
-  [[ "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" \
-    -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
-}
-# Argo CD 3 tracks resources by annotation: <app>:<group>/<kind>:<namespace>/<name>.
-tracked() { # <group> <kind> <resource> <name>
-  [[ "$(kubectl -n "$EX_NAMESPACE" get "$3" "$4" -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}')" \
-     == "$EX_APP:$1/$2:$EX_NAMESPACE/$4" ]]
-}
 all_tracked() {
-  tracked api.kagent.dev EgressPolicy egresspolicies.api.kagent.dev "$EGRESS_POLICY" \
-    && tracked api.kagent.dev Agent agents.api.kagent.dev "$AGENT"
+  ex_unit_has "$EX_NAME" egresspolicies.api.kagent.dev "$EGRESS_POLICY" && ex_unit_has "$EX_NAME" agents.api.kagent.dev "$AGENT"
 }
 agent_condition() { # <type>
   [[ "$(kubectl -n "$EX_NAMESPACE" get agents.api.kagent.dev "$AGENT" \
@@ -103,7 +93,7 @@ agent_definition_clean() {
   done <<<"$ACTORS"
 }
 worker_logs_clean() {
-  kubectl -n "$EX_NAMESPACE" logs -l "ate.dev/worker-pool=$AGENT" --all-containers --tail=-1 >"$TMP/worker.log" || return 1
+  kubectl -n "$EX_NAMESPACE" logs -l ate.dev/worker-pool=agents --all-containers --tail=-1 >"$TMP/worker.log" || return 1
   no_token_in "$TMP/worker.log" "$(tail -1 <<<"$ACTORS")"
 }
 agent_policy_matches() {
@@ -115,7 +105,7 @@ agent_policy_matches() {
 }
 
 ex_log "Positive checks"
-check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" app_synced
+check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" ex_units_synced
 check "the EgressPolicy and the Agent are tracked by $EX_APP" all_tracked
 check "Agent $AGENT_REF is Ready (golden snapshot taken)" agent_condition Ready
 check "kagent applied its EgressPolicy" agent_condition EgressPoliciesApplied

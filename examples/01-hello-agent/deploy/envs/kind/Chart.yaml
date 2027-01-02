@@ -1,0 +1,5 @@
+apiVersion: v2
+name: 01-hello-agent
+version: 0.0.0
+dependencies:
+  - {name: platform-agent, version: 0.1.0, repository: "oci://ghcr.io/karchistrate/charts"}

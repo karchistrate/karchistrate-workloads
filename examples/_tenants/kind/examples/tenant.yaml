@@ -1,0 +1,84 @@
+# ---------------------------------------------------------------------------
+# The examples as a tenant of Karchistrate Platform (karchistrate-platform, infrastructure/TENANTS.md):
+# what they may do on a kind cluster, and what the platform makes for them. Kind only, like the examples.
+#
+# This file grants nothing by itself. Whoever runs a platform copies it into their own folder with
+# tenants, <folder>/examples/tenant.yaml, and runs deploy-argo-cd.sh (../../../README.md, "The tenant").
+#
+# All sources are `onDemand`: the platform makes the namespaces and the rights, and no example runs
+# until its deploy.sh asks for it (platform ADR 0021).
+#
+# 07-ambient-agent and 11-kafka-markets aren't here yet.
+# ---------------------------------------------------------------------------
+apiVersion: config.autonomous.karchistrate.dev/v1alpha1
+kind: Tenant
+metadata:
+  name: examples
+spec:
+  description: The examples of karchistrate-workloads
+  environment: kind
+  sources:
+    - repoURL: https://github.com/karchistrate/karchistrate-workloads.git
+      revision: main
+      onDemand: true
+      units: ["examples/*"]
+    # 09-private-repo: a private repo on a Git server that the example brings. While it isn't deployed,
+    # the repo can't be read, and deploy-argo-cd.sh says so. That is no problem.
+    - repoURL: https://git.ex-09-git.svc.cluster.local:8443/private.git
+      revision: main
+      onDemand: true
+      units: ["apps/*"]
+  grants:
+    autonomy: A2                    # act with approval: 08
+    namespaces:
+      # Reserved for the tenant `examples`.
+      prefixes: [ex-]
+      names:
+        # An agent's namespace has only agents, so a tool server has one of its own.
+        - name: ex-00-smoke
+        - name: ex-01-hello-agent
+          runs: [agents]
+        - name: ex-02-mcp-actor-jwt
+          runs: [agents]
+        - name: ex-02-notes-mcp
+        - name: ex-03-per-user-tools
+          runs: [agents]
+        - name: ex-03-team-notes
+        - name: ex-04-registry
+          runs: [agents]
+        - name: ex-05-edge-exposure
+          runs: [agents]
+        - name: ex-05-edge-mcp
+        - name: ex-06-egress-and-secrets
+          runs: [agents]
+        - name: ex-08-approval-gate
+          runs: [agents]
+        - name: ex-08-notice-gate   # a person approves what an agent asks for
+          gate:
+            template: publish-notice
+            parameters:
+              - {name: title, maxLength: 80}
+              - {name: text, maxLength: 500}
+        - name: ex-09-private-repo
+      # For each namespace.
+      quota: {pods: 20, cpu: "1", memory: 2Gi, storage: 1Gi}
+    images:                         # besides the platform's own registry
+      repositories:
+        - ghcr.io/karchistrate/workloads/
+        - docker.io/binwiederhier/  # ntfy, in 08
+    keycloak:
+      clients: [ex-]                # 05: ex-05-edge-exposure-cli
+      roles:
+        - {name: ex-03-per-user-tools-reader, description: "Example 03: may read the team notebook."}
+        - {name: ex-03-per-user-tools-writer, description: "Example 03: may read and write the team notebook."}
+        - {name: ex-05-edge-exposure-user, description: "Example 05: may use its MCP server and agent from outside."}
+      groups:                       # the scripts put only their throwaway users into them
+        - {name: ex-03-per-user-tools-readers, roles: [ex-03-per-user-tools-reader]}
+        - {name: ex-03-per-user-tools-writers, roles: [ex-03-per-user-tools-writer]}
+        - {name: ex-05-edge-exposure-users, roles: [ex-05-edge-exposure-user]}
+    secrets:                        # deploy.sh of 06 writes the value, as the one who runs the platform
+      - {name: dummyjson, namespaces: [ex-06-egress-and-secrets]}
+    egress:
+      origins: ["https://dummyjson.com"] # 06
+    gateway:
+      hostnames: [ex-05-edge]

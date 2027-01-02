@@ -3,7 +3,7 @@
 //! | Variable | Meaning |
 //! |---|---|
 //! | `EDGE_HTTP_ADDR` | listen address (default `0.0.0.0:8080`) |
-//! | `EDGE_ALLOWED_HOSTS` | comma-separated `Host` values to accept (default: loopback) |
+//! | `EDGE_ALLOWED_HOSTS` | comma-separated `Host` values to accept, or `*` for any (default: loopback) |
 //! | `EDGE_NOTICE` | the text of the notice |
 //! | `RUST_LOG` | log filter (default `info,rmcp=warn`: rmcp logs every stateless request) |
 
@@ -27,10 +27,10 @@ async fn main() -> Result<()> {
         .init();
 
     let addr = var("EDGE_HTTP_ADDR", "0.0.0.0:8080");
-    let hosts = var("EDGE_ALLOWED_HOSTS", "localhost,127.0.0.1")
-        .split(',')
-        .map(|h| h.trim().to_owned())
-        .collect();
+    let hosts = match var("EDGE_ALLOWED_HOSTS", "localhost,127.0.0.1").as_str() {
+        "*" => vec![],
+        hosts => hosts.split(',').map(|h| h.trim().to_owned()).collect(),
+    };
     let server = EdgeServer::new(&var("EDGE_NOTICE", "There is no notice."));
 
     let listener = tokio::net::TcpListener::bind(&addr)

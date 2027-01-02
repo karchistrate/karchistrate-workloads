@@ -1,9 +1,0 @@
-# Whose platform this runs on. The values come from its settings: deploy.sh adds them to the Application
-# as one patch (ex_app_options in _lib/argocd.sh). These here are only placeholders.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: platform-settings
-data:
-  domain: unset.invalid
-  issuer: https://iam.unset.invalid/realms/platform

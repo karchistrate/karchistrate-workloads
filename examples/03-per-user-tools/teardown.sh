@@ -4,8 +4,8 @@
 # Order matters (platform ADR 0008 decision 4): a kagent session pins its
 # Agent's Substrate actor template and golden tag and keeps a suspended actor,
 # and only its creator can delete it. So: both users' sessions first, then the
-# Application (Agent, runtime, server, route and policies), then the users, their
-# groups and the realm roles. kagent's runtime-revision GC (1-minute sweep) then
+# Applications (Agent, server, route and policies), then the users. Their groups and the
+# realm roles stay: they are the tenant's. kagent's runtime-revision GC (1-minute sweep) then
 # deletes the template and tag.
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -35,32 +35,25 @@ for user in "${existing[@]}"; do
   ex_kagent_sessions "$(username "$user")" "$(user_password "$user")" delete
 done
 
-ex_app_delete
-ex_prereq_delete
+ex_units_delete
 for user in "${USERS[@]}"; do ex_kc_user_delete "$(username "$user")"; done
-ex_kc_group_delete "$READERS"
-ex_kc_group_delete "$WRITERS"
-ex_kc_role_delete "$READER_ROLE"
-ex_kc_role_delete "$WRITER_ROLE"
 kubectl -n "$EX_NAMESPACE" delete secret "$USERS_SECRET" --ignore-not-found >/dev/null
 ex_ok "Secret $EX_NAMESPACE/$USERS_SECRET deleted"
 kubectl -n "$EX_NAMESPACE" delete pod probe-pod --ignore-not-found >/dev/null
 
-# Out-of-cluster state for ex_leftovers: the users, groups and roles, the Agent's
-# Substrate objects, and pods (the worker pod carries no example label). The
-# platform owns the namespace and its (then empty) atespace.
+# Out-of-cluster state for ex_leftovers: the users, the Agent's
+# Substrate objects, and pods. The platform owns the namespaces with their worker pod, and the
+# (then empty) atespace.
 ex_extra_leftovers() {
   local user
   for user in "${USERS[@]}"; do
     [[ -z "$(ex_kc_user_id "$(username "$user")")" ]] || echo "keycloak user $(username "$user")"
   done
-  ex_kc_example_groups
-  ex_kc_example_roles
   agent_objects "${TEMPLATE_UIDS[@]}" || echo "substrate atespace $EX_NAMESPACE: query failed"
-  kubectl -n "$EX_NAMESPACE" get pods -o name | sed 's/^/kubernetes /'
+  ex_units_pods | sed 's/^/kubernetes /'
 }
 
-ex_log "Waiting for kagent's GC to delete $AGENT's Substrate objects and the worker pod (up to ${EX_TIMEOUT}s)"
+ex_log "Waiting for kagent's GC to delete $AGENT's Substrate objects (up to ${EX_TIMEOUT}s)"
 deadline=$((SECONDS + EX_TIMEOUT))
 while [[ -n "$(ex_extra_leftovers)" ]] && (( SECONDS < deadline )); do sleep 10; done
 ex_leftovers

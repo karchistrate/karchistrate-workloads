@@ -28,18 +28,13 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-app_synced() {
-  [[ "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" \
-    -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
-}
 edge_accepted() {
-  local name
-  for name in edge-mcp edge-agent; do
-    all_true "$EX_NAMESPACE" httproutes.gateway.networking.k8s.io "$name" \
-      && all_true "$EX_NAMESPACE" trafficpolicies.gateway.kgateway.dev "$name" || return 1
-  done
-  all_true kagent-system httproutes.gateway.networking.k8s.io "edge-agent-$EX_APP" \
-    && all_true kagent-system agentgatewaypolicies.agentgateway.dev "edge-agent-$EX_APP"
+  all_true "$SERVER_NAMESPACE" httproutes.gateway.networking.k8s.io "$SERVER" \
+    && all_true "$SERVER_NAMESPACE" trafficpolicies.gateway.kgateway.dev "$SERVER" \
+    && all_true kagent-system httproutes.gateway.networking.k8s.io "$EDGE_ROUTE" \
+    && all_true kagent-system trafficpolicies.gateway.kgateway.dev "$EDGE_ROUTE" \
+    && all_true kagent-system httproutes.gateway.networking.k8s.io "$AGENT_ROUTE" \
+    && all_true kagent-system agentgatewaypolicies.agentgateway.dev "$AGENT_ROUTE"
 }
 tokens_differ() {
   local caller
@@ -62,7 +57,7 @@ only_these_paths() {
   answers '^404 ' alice "https://$EDGE_HOST/agents/ex-01-hello-agent/hello-agent" "$(message hello)" \
     && answers '^404 ' alice "https://$EDGE_HOST/agents/$AGENT_REF/.well-known/agent-card.json" '{}' \
     && answers '^404 ' alice "https://$EDGE_HOST/api/agents" '{}' \
-    && answers '^404 ' alice "https://$EDGE_HOST/mcp/agentregistry" "$LIST_TOOLS"
+    && answers '^404 ' alice "https://$EDGE_HOST/mcp-other" "$LIST_TOOLS"
 }
 # Plain HTTP, where the Cloudflare tunnel enters the gateway. Without a token: it would be readable.
 no_plain_http() {
@@ -81,7 +76,7 @@ not_public() {
 }
 
 ex_log "Setup"
-check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" app_synced
+check "both Applications are Synced/Healthy in project $EX_ARGOCD_PROJECT" ex_units_synced
 check "both gateways accepted every route and policy" edge_accepted
 sign_in || ex_die "sign-in failed."
 ALICE="$(claims alice | jq -r .sub)"

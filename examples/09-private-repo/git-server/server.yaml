@@ -1,0 +1,80 @@
+# The Git server, applied by deploy.sh and not by Argo CD: it stands for a host outside of the cluster, so it isn't
+# the tenant's. Its token, its certificate (Secret git-server) and server.py (ConfigMap git-server) come from deploy.sh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ex-09-git
+  labels:
+    examples.platform.karchistrate.dev/name: 09-private-repo
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git
+  namespace: ex-09-git
+  labels:
+    examples.platform.karchistrate.dev/name: 09-private-repo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: git
+  template:
+    metadata:
+      labels:
+        app: git
+        examples.platform.karchistrate.dev/name: 09-private-repo
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: git
+          image: docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+          command: [sh, -c, "apk add --no-cache curl git git-daemon python3 && exec python3 /server/server.py"]
+          ports:
+            - containerPort: 8443
+          readinessProbe:
+            tcpSocket:
+              port: 8443
+            periodSeconds: 2
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: secret, mountPath: /tls, readOnly: true}
+            - {name: token, mountPath: /token, readOnly: true}
+            - {name: server, mountPath: /server, readOnly: true}
+            - {name: repos, mountPath: /repos}
+      volumes:
+        - name: secret
+          secret:
+            secretName: git-server
+            items:
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}
+        - name: token
+          secret:
+            secretName: git-server
+            items:
+              - {key: token, path: token}
+        - name: server
+          configMap:
+            name: git-server
+        - name: repos
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git
+  namespace: ex-09-git
+  labels:
+    examples.platform.karchistrate.dev/name: 09-private-repo
+spec:
+  selector:
+    app: git
+  ports:
+    - port: 8443

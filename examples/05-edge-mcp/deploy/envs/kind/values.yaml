@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# edge-mcp: the MCP server of example 05-edge-exposure (Rust, rmcp;
+# ../../../../05-edge-exposure/edge-mcp), read-only, at https://ex-05-edge.<domain>/mcp.
+# It has no credentials and checks none. The platform's edge gateway checks every call first:
+#
+#   the token   signature, issuer, expiry and AUDIENCE ex-05-edge-exposure-cli, the client that
+#               people sign in with (templates/client.yaml). Only its tokens have it
+#   the user    realm role ex-05-edge-exposure-user
+#
+# The server gets the verified user in x-caller-sub and x-caller-name, and never the token.
+# Nothing but the gateway may connect to it. There is no route on the gateway's plain HTTP
+# listener, where the Cloudflare tunnel enters, so that can't reach this example.
+# ---------------------------------------------------------------------------
+platform-app:
+  name: edge-mcp
+  # scripts/images/pin.sh examples/05-edge-exposure
+  image: ghcr.io/karchistrate/workloads/examples/05-edge-exposure/edge-mcp@sha256:b5a51d95a84bcf9a37604879e6c34e38838eee097d86f51a99ad59125409f90b
+  env:
+    # Names the pod, a value that verify.sh can read from the cluster and an outside client can only
+    # know from the server.
+    EDGE_NOTICE: This notice is served by pod $(POD_NAME).
+    # Any: only the gateway can connect, and its route has one hostname. These values can't have the
+    # platform's domain in them.
+    EDGE_ALLOWED_HOSTS: "*"
+  route:
+    host: ex-05-edge
+    paths: [/mcp]
+    callers: jwt
+    audiences: [ex-05-edge-exposure-cli]
+    roles: [ex-05-edge-exposure-user]
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}

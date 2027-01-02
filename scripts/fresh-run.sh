@@ -81,6 +81,8 @@ isolated() {
   local -a env=(HOME="$RUN/home" PATH="$PATH" TMPDIR="$RUN/tmp" LANG="${LANG:-C}" USER="${USER:-$(id -un)}"
     KUBECONFIG="$RUN/home/.kube/config_kind" HOSTS_FILE="$RUN/hosts" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
     KARCHISTRATE_PLATFORM_DIR="$PLATFORM" FRESH_DIR="$FRESH_DIR"
+    # The examples are a tenant of the platform, and here its only one.
+    TENANTS_DIR="$ROOT/examples/_tenants/kind"
     # Where the bootstrap waits an hour by default. The seeds wait for the tiers, one after another.
     QUICKSTART_WAIT="$FRESH_WAIT" SEED_NAMESPACE_TIMEOUT=$((FRESH_WAIT + 900)) CNPG_BOOTSTRAP_TIMEOUT=$((FRESH_WAIT + 900)))
   for name in DOCKER_HOST DOCKER_CONTEXT ANTHROPIC_API_KEY OPENAI_API_KEY; do

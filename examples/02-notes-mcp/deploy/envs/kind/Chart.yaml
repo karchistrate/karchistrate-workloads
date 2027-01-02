@@ -1,0 +1,5 @@
+apiVersion: v2
+name: 02-notes-mcp
+version: 0.0.0
+dependencies:
+  - {name: platform-mcp, version: 0.1.0, repository: "oci://ghcr.io/karchistrate/charts"}

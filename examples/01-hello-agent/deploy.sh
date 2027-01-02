@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
-# Deploy example 01-hello-agent: Argo CD syncs the WorkerPool, Harness and Agent
-# into the platform-owned agent namespace, then a throwaway Keycloak user is
+# Deploy example 01-hello-agent: Argo CD syncs the Agent and its Harness into the
+# tenant's namespace, then a throwaway Keycloak user is
 # created to call the agent. Idempotent.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 
 ex_guard
-kubectl get namespace "$EX_NAMESPACE" >/dev/null 2>&1 \
-  || ex_die "namespace $EX_NAMESPACE is missing. It is a platform-owned kagent agent namespace (karchistrate-platform ADR 0008): the kagent tier creates it."
-ex_repo_credential
-ex_prereq_apply
-ex_app_apply
+ex_tenant_ready
 # The Agent is Healthy only once its golden snapshot exists (a few minutes on first sync).
-ex_app_wait 600
+ex_units_deploy 600
 
 ex_log "Throwaway Keycloak user $EX_USER (groups: ${EX_USER_GROUPS[*]})"
 ex_kc_login

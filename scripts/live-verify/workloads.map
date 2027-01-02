@@ -19,9 +19,16 @@ rust-toolchain.toml                 none    -
 .github/**                          none    -
 docs/**                             none    -
 
+# The tenant's document only counts once it is deployed with the platform (deploy-argo-cd.sh, TENANTS_DIR).
+examples/_tenants/**                hand    all
 # 04-registry publishes the server and the agent of example 02.
 examples/02-mcp-actor-jwt/**        clone   02-mcp-actor-jwt 04-registry
 examples/08-approval-gate/**        clone   08-approval-gate full
+# Units that belong to an example with another name.
+examples/02-notes-mcp/**            clone   02-mcp-actor-jwt 04-registry
+examples/03-team-notes/**           clone   03-per-user-tools
+examples/05-edge-mcp/**             clone   05-edge-exposure
+examples/08-notice-gate/**          clone   08-approval-gate full
 examples/{suite}/**                 clone   {suite}
 examples/_lib/tests/**              none    -
 examples/_lib/kafka.sh              clone   07-ambient-agent 11-kafka-markets

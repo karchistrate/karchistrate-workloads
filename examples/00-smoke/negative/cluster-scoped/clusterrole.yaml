@@ -1,9 +1,6 @@
-# Negative check (verify.sh): the examples AppProject must refuse this
-# cluster-scoped kind (clusterResourceWhitelist: []). Never synced successfully.
+# Negative check (verify.sh): the tenant's project must refuse every cluster-scoped kind. Never synced successfully.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: ex-00-smoke-forbidden
-  labels:
-    examples.platform.karchistrate.dev/name: 00-smoke
 rules: []

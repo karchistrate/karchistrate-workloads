@@ -48,6 +48,13 @@ infrastructure/environments/Chart.yaml                 pin     all
 infrastructure/environments/values.yaml                pin     all
 infrastructure/environments/profiles.yaml              pin     argocd
 
+# What the platform makes for each tenant. The tenants themselves come with deploy-argo-cd.sh, by hand.
+infrastructure/charts/platform-tenant/**               pin     all
+infrastructure/schemas/**                              none    -
+# Packages for tenants. Their units pin a published version.
+infrastructure/charts/golden-path/**                   none    -
+infrastructure/examples/**                             none    -
+
 # --- what everything uses ---
 infrastructure/environments/kind/keycloak/manifests/realm-import.yaml  hand  all
 infrastructure/environments/kind/keycloak/**           data    all
@@ -112,6 +119,7 @@ infrastructure/images/clickhouse/**                    refuse  clickhouse 11-kaf
 
 # --- search and observability. No suite tests Jaeger or Data Prepper beyond Argo CD's health ---
 infrastructure/environments/kind/monitoring/**         data    clickhouse 11-kafka-markets
+infrastructure/products/monitoring/**                  data    clickhouse 11-kafka-markets
 infrastructure/charts/kube-prometheus-stack/**         refuse  clickhouse 11-kafka-markets
 infrastructure/images/monitoring/**                    refuse  clickhouse 11-kafka-markets
 infrastructure/environments/kind/opensearch/**         data    opensearch-agents tokens
@@ -130,15 +138,20 @@ scripts/kafka/**                                       clone   11-kafka-markets
 scripts/kagent/**                                      clone   agents
 scripts/agentregistry/**                               clone   04-registry
 scripts/bootstrap/sync-keycloak-realm.sh               clone   all
+# The units of the tenant `examples`. The tenant itself: deploy-argo-cd.sh, by hand.
+scripts/bootstrap/on-demand.sh                         clone   all
 # The settings, for the scripts that the suites run.
 scripts/lib/**                                         clone   all
 scripts/staging/token-test/**                          clone   tokens
 scripts/staging/token-test.sh                          clone   tokens
 scripts/staging/**                                     none    -
+scripts/aws/**                                         none    -
+scripts/golden-path/**                                 none    -
 scripts/prereqs/**                                     none    -
 scripts/local/**                                       none    -
 scripts/manual/**                                      none    -
 scripts/argocd/**                                      hand    -
+scripts/keycloak/**                                    hand    -
 scripts/bootstrap/**                                   hand    -
 scripts/opensearch/**                                  hand    -
 scripts/spark/**                                       hand    -

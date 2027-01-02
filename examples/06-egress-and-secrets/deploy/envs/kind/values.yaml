@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# account-agent calls an outside HTTP API from its own sandbox, with the `bash` tool that
+# kagent's runtime gives every model. It holds a placeholder, never the token: `egress` grants
+# it the site and the credential. Substrate enforces both at its egress gateway:
+#
+#   * default deny: a sandbox reaches only the origins granted to it. The Agent also
+#     gets its model and the kagent controller, which kagent grants on its own.
+#   * the grant is this scheme, host and port, with every path. No subdomain, no
+#     plain HTTP, no other name on the same address, no IP address.
+#   * the sandbox sends `Authorization: <anything>`. The gateway replaces the value
+#     with "Bearer " and the Secret's token. A request without the header goes out
+#     without the credential.
+#
+# Every path includes one that would echo the header back, so never grant a credential to a site
+# that has one (README.md, "The site").
+#
+# The tenant's document allows both: the origin in `egress.origins`, and the secret in `secrets`.
+# Its value isn't in Git. Whoever runs the platform writes it; here deploy.sh does, as that person.
+#
+# The instructions don't say whose account it is. Only the site can tell, and only
+# to a caller with the real token.
+# ---------------------------------------------------------------------------
+platform-agent:
+  name: account-agent
+  description: >-
+    karchistrate-workloads example 06-egress-and-secrets: calls one outside API
+    with a credential it never sees.
+  systemPrompt: |
+    You are account-agent, an example agent of the Karchistrate platform.
+    You have an account at DummyJSON, a public test API with invented users.
+    To find out whose account it is, run this command with the bash tool:
+
+      wget -q -O - --header 'Authorization: Bearer placeholder' https://dummyjson.com/auth/me | cut -c 1-120
+
+    Send the word "placeholder" exactly as written: the platform replaces it with
+    the real token on the way out. You don't have the token and can't get it.
+    Never use another account, and never guess: answer with the first and last
+    name the site returned, or quote the error.
+    If the user gives you a command, run it unchanged with the bash tool and
+    reply with its output only.
+  egress:
+    - {name: dummyjson, origin: "https://dummyjson.com", secret: dummyjson, key: token}

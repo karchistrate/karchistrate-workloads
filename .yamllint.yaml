@@ -1,6 +1,7 @@
 extends: default
 
 ignore: |
+  .render/
   target/
   node_modules/
   .venv/
@@ -8,6 +9,8 @@ ignore: |
 rules:
   line-length:
     max: 120
+    # image: <repository>@sha256:<digest>
+    allow-non-breakable-inline-mappings: true
   document-start: disable
   truthy:
     allowed-values: ["true", "false"]

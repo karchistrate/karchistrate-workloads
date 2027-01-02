@@ -74,11 +74,11 @@ mcp() {
 }
 
 server_pod() {
-  kubectl -n "$EX_NAMESPACE" get pods -l "app.kubernetes.io/name=$SERVER" --field-selector=status.phase=Running \
+  kubectl -n "$SERVER_NAMESPACE" get pods -l "app.kubernetes.io/name=$SERVER" --field-selector=status.phase=Running \
     -o jsonpath='{.items[0].metadata.name}'
 }
 server_calls() {
-  kubectl -n "$EX_NAMESPACE" logs "deployment/$SERVER" --tail=-1 | jq -cR 'fromjson? | select(.message == "tool call")'
+  kubectl -n "$SERVER_NAMESPACE" logs "deployment/$SERVER" --tail=-1 | jq -cR 'fromjson? | select(.message == "tool call")'
 }
 gateway_calls() {
   kubectl -n agentgateway logs -l gateway.networking.k8s.io/gateway-name=agentgateway --tail=-1 \
@@ -88,13 +88,13 @@ gateway_calls() {
 gateway_accepted() {
   local name json
   for name in "$SERVER-access" "$SERVER-tools"; do
-    json="$(kubectl -n "$EX_NAMESPACE" get agentgatewaypolicies.agentgateway.dev "$name" -o json)" || return 1
+    json="$(kubectl -n "$SERVER_NAMESPACE" get agentgatewaypolicies.agentgateway.dev "$name" -o json)" || return 1
     jq -e '[.status.ancestors[]?.conditions[]?] | (length > 0) and all(.status == "True")' >/dev/null <<<"$json" \
       || { jq -c '.status' <<<"$json" >&2; return 1; }
   done
-  [[ "$(kubectl -n "$EX_NAMESPACE" get agentgatewaybackends.agentgateway.dev "$SERVER" \
+  [[ "$(kubectl -n "$SERVER_NAMESPACE" get agentgatewaybackends.agentgateway.dev "$SERVER" \
     -o jsonpath='{.status.conditions[?(@.type=="Accepted")].status}')" == True ]] || return 1
-  json="$(kubectl -n "$EX_NAMESPACE" get httproutes.gateway.networking.k8s.io "$SERVER" -o json)" || return 1
+  json="$(kubectl -n "$SERVER_NAMESPACE" get httproutes.gateway.networking.k8s.io "$SERVER" -o json)" || return 1
   jq -e '[.status.parents[]?.conditions[]?] | (length > 0) and all(.status == "True")' >/dev/null <<<"$json"
 }
 

@@ -3,7 +3,11 @@
 # Argo CD helpers: the workloads repo credential, the example's Application
 # (create / wait / delete) and its admin-applied prereqs.
 #
-# Every example gets ONE Application, ex-<NN-name>, in AppProject `examples`
+# Most examples are units of the tenant `examples`: tenant.sh. What is here about an
+# example's own Application and prereqs is for the two that aren't yet, 07-ambient-agent
+# and 11-kafka-markets (platform Step E.9b).
+#
+# Each of them gets ONE Application, ex-<NN-name>, in AppProject `examples`
 # (platform: environments/kind/bootstrap/values.yaml additionalProjects).
 # It syncs examples/<NN-name>/manifests/ into namespace ex-<NN-name> and carries
 # the resources finalizer, so deleting it cascades to everything it synced.
@@ -179,21 +183,21 @@ EOF
     argocd.argoproj.io/refresh=hard >/dev/null
 }
 
-# ex_app_wait [timeout]: until the Application is Synced and Healthy at EX_REVISION_SHA.
+# ex_app_wait [timeout] [application]: until it is Synced and Healthy at EX_REVISION_SHA.
 ex_app_wait() {
-  local timeout="${1:-$EX_TIMEOUT}" deadline json sync health phase revision
+  local timeout="${1:-$EX_TIMEOUT}" app="${2:-$EX_APP}" deadline json sync health phase revision
   ex_resolve_revision
   deadline=$((SECONDS + timeout))
-  ex_log "Waiting for $EX_APP to be Synced/Healthy at ${EX_REVISION_SHA:0:7} (up to ${timeout}s)"
+  ex_log "Waiting for $app to be Synced/Healthy at ${EX_REVISION_SHA:0:7} (up to ${timeout}s)"
   while :; do
-    json="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" -o json 2>/dev/null || echo '{}')"
+    json="$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$app" -o json 2>/dev/null || echo '{}')"
     sync="$(jq -r '.status.sync.status // "Unknown"' <<<"$json")"
     health="$(jq -r '.status.health.status // "Unknown"' <<<"$json")"
     phase="$(jq -r '.status.operationState.phase // ""' <<<"$json")"
     revision="$(jq -r '.status.sync.revision // ""' <<<"$json")"
     if [[ "$sync" == "Synced" && "$health" == "Healthy" && "$phase" != "Running" \
           && ( -z "${EX_REVISION_SHA:-}" || "$revision" == "$EX_REVISION_SHA" ) ]]; then
-      ex_ok "$EX_APP Synced/Healthy at ${revision:0:7}"
+      ex_ok "$app Synced/Healthy at ${revision:0:7}"
       return 0
     fi
     if (( SECONDS >= deadline )); then
@@ -201,7 +205,7 @@ ex_app_wait() {
              (.status.conditions // [] | .[] | "  condition \(.type): \(.message)"),
              (.status.resources // [] | .[] | select((.health.status // "Healthy") != "Healthy" or .status != "Synced")
                | "  \(.kind)/\(.name): \(.status) \(.health.status // "") \(.health.message // "")")' <<<"$json" >&2
-      ex_die "$EX_APP did not become Synced/Healthy within ${timeout}s."
+      ex_die "$app did not become Synced/Healthy within ${timeout}s."
     fi
     sleep 5
   done

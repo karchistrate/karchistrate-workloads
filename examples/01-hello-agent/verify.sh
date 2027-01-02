@@ -19,27 +19,15 @@ check() {
   if "$@"; then ex_ok "$description"; else printf '  FAIL %s\n' "$description" >&2; failures=$((failures + 1)); fi
 }
 
-app_synced() {
-  [[ "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" \
-    -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
-}
-# Argo CD 3 tracks resources by annotation: <app>:<group>/<kind>:<namespace>/<name>.
-tracked() { # <group> <kind> <resource> <name>
-  [[ "$(kubectl -n "$EX_NAMESPACE" get "$3" "$4" -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}')" \
-     == "$EX_APP:$1/$2:$EX_NAMESPACE/$4" ]]
-}
 runtime_tracked() {
-  tracked "" ServiceAccount serviceaccount "$AGENT-worker" \
-    && tracked ate.dev WorkerPool workerpools.ate.dev "$AGENT" \
-    && tracked api.kagent.dev Harness harnesses.api.kagent.dev "$AGENT" \
-    && tracked api.kagent.dev Agent agents.api.kagent.dev "$AGENT"
+  ex_unit_has "$EX_NAME" harnesses.api.kagent.dev "$AGENT" && ex_unit_has "$EX_NAME" agents.api.kagent.dev "$AGENT"
 }
 agent_ready() {
   [[ "$(kubectl -n "$EX_NAMESPACE" get agents.api.kagent.dev "$AGENT" \
     -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" == "True" ]]
 }
 worker_running() {
-  [[ -n "$(kubectl -n "$EX_NAMESPACE" get pods --field-selector=status.phase=Running -o name)" ]]
+  [[ -n "$(kubectl -n "$EX_NAMESPACE" get pods -l ate.dev/worker-pool=agents --field-selector=status.phase=Running -o name)" ]]
 }
 REPLY_FILE="$(mktemp)"; trap 'rm -f "$REPLY_FILE"' EXIT
 agent_replies() {
@@ -69,10 +57,10 @@ unauthenticated_refused() { # <path>
 }
 
 ex_log "Positive checks"
-check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" app_synced
-check "ServiceAccount, WorkerPool, Harness and Agent are tracked by $EX_APP" runtime_tracked
+check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" ex_units_synced
+check "Harness and Agent are tracked by $EX_APP" runtime_tracked
 check "Agent $AGENT_REF is Ready (golden snapshot taken)" agent_ready
-check "a worker pod runs in $EX_NAMESPACE" worker_running
+check "the platform's worker pod runs in $EX_NAMESPACE" worker_running
 check "$EX_USER (kagent-users) gets a reply from $AGENT_REF" agent_replies
 check "Substrate actor template $AGENT-* exists in atespace $EX_NAMESPACE" substrate_has actor-template
 check "Substrate golden tag of $AGENT exists in atespace $EX_NAMESPACE" substrate_has tag

@@ -4,6 +4,8 @@
 # example that builds images lists them in an images.yaml:
 #   images:
 #     - name, repository, context, dockerfile, inputs: [repo paths]
+#       pins: [repo paths]          the files that name the image as <repository>@sha256:<digest>. Without
+#                                   it, manifests/kustomization.yaml next to images.yaml has the digest
 #
 #   img_files                         every images.yaml in the repo
 #   img_names <images.yaml>           the image names it declares
@@ -12,7 +14,9 @@
 #                                     of every input at <rev> (HEAD), sorted. Squash
 #                                     merges keep the trees, so main reuses branch images.
 #   img_digest <ref>                  the manifest-list digest of <ref>, empty if absent
-#   img_pinned <dir> <repository>     the digest manifests/kustomization.yaml pins, empty if none
+#   img_pins <images.yaml> <name>     the files in `pins`, empty if none
+#   img_pinned <images.yaml> <name>   the digest that is pinned, empty if none. Several files with different
+#                                     ones: all of them
 # Needs: git, yq (mikefarah), and crane or docker buildx (with registry login).
 # ---------------------------------------------------------------------------
 
@@ -50,8 +54,19 @@ img_digest() {
   fi
 }
 
+img_pins() { yq -r ".images[] | select(.name == \"$2\") | .pins[]?" "$1"; }
+
 img_pinned() {
-  local kust="$1/manifests/kustomization.yaml"
-  [[ -f "$kust" ]] || return 0
-  yq -r ".images[]? | select(.name == \"$2\") | .digest // \"\"" "$kust"
+  local repo kust file pins=()
+  kust="$(dirname "$1")/manifests/kustomization.yaml"
+  repo="$(img_field "$1" "$2" repository)"
+  mapfile -t pins < <(img_pins "$1" "$2")
+  if (( ${#pins[@]} )); then
+    # A file without the image counts as one that pins nothing.
+    for file in "${pins[@]}"; do
+      grep -oE "$repo(@sha256:[0-9a-f]{64})?" "$IMG_ROOT/$file" || echo "$file has no $repo"
+    done | sed "s|^$repo@||" | sort -u | paste -sd' '
+  elif [[ -f "$kust" ]]; then
+    REPO="$repo" yq -r '.images[]? | select(.name == strenv(REPO)) | .digest // ""' "$kust"
+  fi
 }

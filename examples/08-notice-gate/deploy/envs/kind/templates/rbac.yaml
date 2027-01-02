@@ -1,0 +1,97 @@
+# What the accounts of this unit may do. The approvers' rights are the platform's: it gives them in
+# every gate of a tenant.
+#
+# What nobody here gets: update, patch or delete on workflows. Resuming one is an update.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: approval-mcp
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+rules:
+  # `create` alone would allow any workflow, even one that says it is approved already.
+  # The platform's admission policies for a gate limit it to the one template with two parameters.
+  - apiGroups: ["argoproj.io"]
+    resources: ["workflows"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: approval-mcp
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: approval-mcp
+subjects:
+  - kind: ServiceAccount
+    name: approval-mcp
+    namespace: ex-08-notice-gate
+---
+# Every pod of a workflow reports its result to Argo this way.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gate-steps
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["workflowtaskresults"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gate-steps
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gate-steps
+subjects:
+  - kind: ServiceAccount
+    name: gate-notify
+    namespace: ex-08-notice-gate
+  - kind: ServiceAccount
+    name: gate-publish
+    namespace: ex-08-notice-gate
+---
+# The gated action: read the workflow's approval, create the notice.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gate-publish
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["workflows"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gate-publish
+  namespace: ex-08-notice-gate
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gate-publish
+subjects:
+  - kind: ServiceAccount
+    name: gate-publish
+    namespace: ex-08-notice-gate

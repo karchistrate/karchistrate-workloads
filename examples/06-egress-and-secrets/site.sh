@@ -8,9 +8,14 @@
 # can make it, it differs on every login, and the site refuses anything else. So
 # finding it in the sandbox would be a real leak, and an answer to it is real proof.
 #
-#   site_token_ensure     keep Secret $SITE_SECRET filled with a token that is valid
-#                         for at least another day (deploy.sh)
-#   site_token            the stored token; empty if there is none
+# It takes the way of every secret from outside (platform docs/adr/0018): the one who runs the platform
+# writes it into the tenant's vault, here the namespace tenant-<tenant>-vault, and the platform copies
+# it into the namespaces that the tenant's document names.
+#
+#   site_token_ensure     keep the vault filled with a token that is valid for at least another day,
+#                         and wait for the copy (deploy.sh)
+#   site_token_delete     take it out of the vault, and wait until the copy is gone (teardown.sh)
+#   site_token            the token in the copy; empty if there is none
 #   token_claim <token> <claim>        a claim of its payload
 #   token_seconds_left <token>         its remaining lifetime; negative once expired
 #   sha256 <text>         hex digest, the only form in which checks name the token
@@ -22,7 +27,10 @@ SITE_URL="https://$SITE_HOST"
 SITE_USER="averya"
 SITE_PASSWORD="averyapass"
 SITE_TOKEN_MINUTES=10080  # 7 days (the site allows 30)
-SITE_SECRET="dummyjson-token"
+# Its entry in `secrets` of the tenant's document, and the copy.
+SITE_VAULT="tenant-$EX_TENANT-vault"
+SITE_VAULT_SECRET="dummyjson"
+SITE_SECRET="$EX_TENANT-$SITE_VAULT_SECRET"
 
 sha256() { printf '%s' "$1" | sha256sum | cut -c 1-64; }
 
@@ -50,7 +58,7 @@ site_login() {
 }
 
 site_token_ensure() {
-  local token
+  local token deadline=$((SECONDS + 120))
   token="$(site_token)"
   if [[ -n "$token" ]] && (( $(token_seconds_left "$token") > 86400 )); then
     ex_ok "Secret $EX_NAMESPACE/$SITE_SECRET holds a valid token"
@@ -59,8 +67,23 @@ site_token_ensure() {
   token="$(site_login)" || ex_die "$SITE_URL didn't issue a token."
   (( $(token_seconds_left "$token") > 86400 )) || ex_die "$SITE_URL issued a token that expires within a day."
   # From stdin, so the token isn't in a process list.
-  printf '%s' "$token" | kubectl -n "$EX_NAMESPACE" create secret generic "$SITE_SECRET" \
+  printf '%s' "$token" | kubectl -n "$SITE_VAULT" create secret generic "$SITE_VAULT_SECRET" \
       --from-file=token=/dev/stdin --dry-run=client -o yaml \
     | kubectl label --local -f - "$EX_SELECTOR" -o yaml | kubectl apply -f - >/dev/null
-  ex_ok "Secret $EX_NAMESPACE/$SITE_SECRET holds a new throwaway token of the invented user $SITE_USER"
+  ex_ok "Secret $SITE_VAULT/$SITE_VAULT_SECRET holds a new throwaway token of the invented user $SITE_USER"
+  # It would come by itself within some minutes.
+  kubectl -n "$EX_NAMESPACE" annotate externalsecret "$SITE_SECRET" --overwrite "force-sync=$(date +%s)" >/dev/null
+  while [[ "$(site_token)" != "$token" ]]; do
+    (( SECONDS < deadline )) || ex_die "the platform didn't copy the token into $EX_NAMESPACE/$SITE_SECRET (kubectl -n $EX_NAMESPACE describe externalsecret $SITE_SECRET)."
+    sleep 2
+  done
+  ex_ok "the platform copied it into Secret $EX_NAMESPACE/$SITE_SECRET"
+}
+
+# The copy stays as long as the ExternalSecret, which is the tenant's: without a value in the vault,
+# External Secrets keeps the last one. So the copy is deleted too, and comes back only with a new value.
+site_token_delete() {
+  kubectl -n "$SITE_VAULT" delete secret "$SITE_VAULT_SECRET" --ignore-not-found >/dev/null
+  kubectl -n "$EX_NAMESPACE" delete secret "$SITE_SECRET" --ignore-not-found >/dev/null
+  ex_ok "Secrets $SITE_VAULT/$SITE_VAULT_SECRET and $EX_NAMESPACE/$SITE_SECRET deleted"
 }

@@ -115,7 +115,7 @@ says() { grep -qF "$1" "$TMP/output" || fail "the output doesn't say: $1"; }
 fresh
 expect_exit 0 "a run that passes creates, tests and deletes the cluster, and posts nothing"
 [[ "$(cat "$STATE/calls")" == "quickstart up light --skip-host-setup
-verify-all --only argocd,tokens,00-smoke
+verify-all --only argocd,tokens,00-smoke,09-private-repo
 kind delete cluster --name karchistrate --kubeconfig $RUN/home/.kube/config_kind" && ! -e "$STATE/gh" ]] || fail "the calls"
 result '.result == "passed" and [.suites[].name] == ["fresh-cluster", "argocd"] and .suites[0].checks == {ok: 5, failed: 0, skipped: 0}
   and [.suites[0].stages[].name] == ["create", "delete"]'
@@ -128,7 +128,7 @@ says "07-ambient-agent: no kafka argo-workflows model-key"
 
 fresh
 ANTHROPIC_API_KEY=key expect_exit 0 "with the key of the default provider, the examples with an agent run too"
-agents_ran() { grep -qx 'verify-all --only argocd,tokens,00-smoke,01-hello-agent,02-mcp-actor-jwt,03-per-user-tools,05-edge-exposure,06-egress-and-secrets' "$STATE/calls"; }
+agents_ran() { grep -qx 'verify-all --only argocd,tokens,00-smoke,01-hello-agent,02-mcp-actor-jwt,03-per-user-tools,05-edge-exposure,06-egress-and-secrets,09-private-repo' "$STATE/calls"; }
 agents_ran || fail "the suites"
 says "opensearch-agents: no opensearch openai-key" # its embeddings are always OpenAI's
 grep -qx ANTHROPIC_API_KEY=key "$STATE/env" || fail "the platform doesn't get the key"

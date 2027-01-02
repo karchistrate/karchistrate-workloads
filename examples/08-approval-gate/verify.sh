@@ -22,22 +22,13 @@ trap 'probe_cleanup; exit 130' INT TERM
 # shellcheck source=checks.sh
 source "$EX_DIR/checks.sh"
 
-app_synced() {
-  [[ "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" \
-    -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
-}
-# Argo CD 3 tracks resources by annotation: <app>:<group>/<kind>:<namespace>/<name>.
-tracked() { # <namespace> <group> <kind> <resource> <name>
-  [[ "$(kubectl -n "$1" get "$4" "$5" -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}')" \
-     == "$EX_APP:$2/$3:$1/$5" ]]
-}
 all_tracked() {
-  tracked "$GATE_NAMESPACE" argoproj.io WorkflowTemplate workflowtemplates.argoproj.io "$TEMPLATE" \
-    && tracked "$GATE_NAMESPACE" apps Deployment deployments.apps "$SERVER" \
-    && tracked "$GATE_NAMESPACE" apps Deployment deployments.apps ntfy \
-    && tracked "$GATE_NAMESPACE" agentgateway.dev AgentgatewayPolicy agentgatewaypolicies.agentgateway.dev "$SERVER-actors" \
-    && tracked "$GATE_NAMESPACE" agentgateway.dev AgentgatewayPolicy agentgatewaypolicies.agentgateway.dev "$SERVER-tools" \
-    && tracked "$EX_NAMESPACE" api.kagent.dev Agent agents.api.kagent.dev "$AGENT"
+  ex_unit_has "$SERVER_UNIT" workflowtemplates.argoproj.io "$TEMPLATE" \
+    && ex_unit_has "$SERVER_UNIT" deployments.apps "$SERVER" \
+    && ex_unit_has "$SERVER_UNIT" deployments.apps ntfy \
+    && ex_unit_has "$SERVER_UNIT" agentgatewaypolicies.agentgateway.dev "$SERVER-actors" \
+    && ex_unit_has "$SERVER_UNIT" agentgatewaypolicies.agentgateway.dev "$SERVER-tools" \
+    && ex_unit_has "$EX_NAME" agents.api.kagent.dev "$AGENT"
 }
 # kagent's tool server may do everything in an agent namespace, and nothing in this one.
 kagent_has_no_rights() {
@@ -58,7 +49,7 @@ agent_asks() {
     >"$TMP/reply" || { cat "$TMP/reply" >&2; return 1; }
   sed 's/^/    /' "$TMP/reply" >&2
   [[ "$(head -1 "$TMP/reply")" == *TASK_STATE_COMPLETED* ]] || return 1
-  AGENT_REQUEST="$(grep -oE 'notice-[0-9a-f]{20}' "$TMP/reply" | head -1)"
+  AGENT_REQUEST="$(grep -oE "$TEMPLATE-[0-9a-f]{20}" "$TMP/reply" | head -1)"
   [[ -n "$AGENT_REQUEST" ]] || { AGENT_REQUEST=none; note "the reply names no request"; return 1; }
   wait_until 120 asks "$AGENT_REQUEST" && json="$(workflow "$AGENT_REQUEST")" || return 1
   AGENT_TITLE="$(jq -r '.spec.arguments.parameters[] | select(.name == "title") | .value' <<<"$json")"
@@ -69,7 +60,7 @@ agent_asks() {
 # The session's actor, not a shared account, is who asked.
 asked_by_its_session() {
   local by id
-  by="$(workflow "$AGENT_REQUEST" | jq -r '.metadata.annotations["examples.platform.karchistrate.dev/requested-by"]')"
+  by="$(workflow "$AGENT_REQUEST" | jq -r '.metadata.annotations["platform.karchistrate.dev/requested-by"]')"
   note "requested by $by"
   while read -r id _; do
     [[ -z "$id" || "$by" != "actor/$EX_NAMESPACE/session-${id,,}" ]] || return 0
@@ -83,8 +74,8 @@ refused_everywhere() { # <file> <status>
 }
 
 ex_log "Positive checks"
-check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" app_synced
-check "the template, the tool server, ntfy, the policies and the Agent are tracked by $EX_APP" all_tracked
+check "both Applications are Synced/Healthy in project $EX_ARGOCD_PROJECT" ex_units_synced
+check "the template, the tool server, ntfy, the policies and the Agent are tracked by their Applications" all_tracked
 check "kagent's tool server has no rights where the workflows run" kagent_has_no_rights
 checks_begin
 

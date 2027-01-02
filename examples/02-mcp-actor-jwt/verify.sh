@@ -22,23 +22,14 @@ trap 'probe_cleanup; exit 130' INT TERM
 # shellcheck source=checks.sh
 source "$EX_DIR/checks.sh"
 
-app_synced() {
-  [[ "$(kubectl -n "$EX_ARGOCD_NAMESPACE" get application "$EX_APP" \
-    -o jsonpath='{.spec.project} {.status.sync.status} {.status.health.status}')" == "$EX_ARGOCD_PROJECT Synced Healthy" ]]
-}
-# Argo CD 3 tracks resources by annotation: <app>:<group>/<kind>:<namespace>/<name>.
-tracked() { # <group> <kind> <resource> <name>
-  [[ "$(kubectl -n "$EX_NAMESPACE" get "$3" "$4" -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}')" \
-     == "$EX_APP:$1/$2:$EX_NAMESPACE/$4" ]]
-}
 all_tracked() {
-  tracked apps Deployment deployments.apps "$SERVER" \
-    && tracked networking.k8s.io NetworkPolicy networkpolicies.networking.k8s.io "$SERVER" \
-    && tracked gateway.networking.k8s.io HTTPRoute httproutes.gateway.networking.k8s.io "$SERVER-actors" \
-    && tracked agentgateway.dev AgentgatewayPolicy agentgatewaypolicies.agentgateway.dev "$SERVER-actors" \
-    && tracked agentgateway.dev AgentgatewayPolicy agentgatewaypolicies.agentgateway.dev "$SERVER-tools" \
-    && tracked api.kagent.dev RemoteMCPServer remotemcpservers.api.kagent.dev notes \
-    && tracked api.kagent.dev Agent agents.api.kagent.dev "$AGENT"
+  ex_unit_has "$SERVER_UNIT" deployments.apps "$SERVER" \
+    && ex_unit_has "$SERVER_UNIT" networkpolicies.networking.k8s.io "$SERVER" \
+    && ex_unit_has "$SERVER_UNIT" httproutes.gateway.networking.k8s.io "$SERVER-actors" \
+    && ex_unit_has "$SERVER_UNIT" agentgatewaypolicies.agentgateway.dev "$SERVER-actors" \
+    && ex_unit_has "$SERVER_UNIT" agentgatewaypolicies.agentgateway.dev "$SERVER-tools" \
+    && ex_unit_has "$EX_NAME" remotemcpservers.api.kagent.dev "$AGENT-$AUDIENCE" \
+    && ex_unit_has "$EX_NAME" agents.api.kagent.dev "$AGENT"
 }
 agent_ready() {
   [[ "$(kubectl -n "$EX_NAMESPACE" get agents.api.kagent.dev "$AGENT" \
@@ -68,8 +59,8 @@ agent_is_the_caller() {
 }
 
 ex_log "Positive checks"
-check "Application $EX_APP is Synced/Healthy in project $EX_ARGOCD_PROJECT" app_synced
-check "the server, its route, policies and the Agent are tracked by $EX_APP" all_tracked
+check "both Applications are Synced/Healthy in project $EX_ARGOCD_PROJECT" ex_units_synced
+check "the server, its route, policies and the Agent are tracked by their Applications" all_tracked
 check "agentgateway accepted the route, both backends and both policies" gateway_accepted
 check "Agent $AGENT_REF is Ready (golden snapshot taken)" agent_ready
 CALLS_BEFORE="$(server_calls | wc -l)"

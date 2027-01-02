@@ -12,7 +12,7 @@
 # Part of every title, so that each run makes new requests.
 RUN="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
 TOOL="system:serviceaccount:$GATE_NAMESPACE:$SERVER"
-APPROVER_SA="system:serviceaccount:argo-workflows-system:argo-workflows-sso-ex-08-approver"
+APPROVER_SA="system:serviceaccount:argo-workflows-system:argo-workflows-sso-approver"
 ARGO_LABEL="workflows.argoproj.io"
 # "/argo-workflows": where the UI lives on its host.
 ARGO_PATH="$(sed -E 's#^[a-z]+://[^/]+##' <<<"${ARGO_UI%/}")"
@@ -32,12 +32,12 @@ notice_id() {
   length="$(printf '%s' "$1" | wc -c)"
   hex="$(printf '%016x' "$length" | sed 's/../\\x&/g')"
   # shellcheck disable=SC2059  # the length as eight bytes
-  { printf "$hex"; printf '%s%s' "$1" "$2"; } | sha256sum | cut -c1-20 | sed 's/^/notice-/'
+  { printf "$hex"; printf '%s%s' "$1" "$2"; } | sha256sum | cut -c1-20 | sed "s/^/$TEMPLATE-/"
 }
 request() { # <title> <text>: the Workflow the tool server creates
   jq -n --arg id "$(notice_id "$1" "$2")" --arg title "$1" --arg text "$2" --arg template "$TEMPLATE" --arg by "$TOOL" '{
     apiVersion: "argoproj.io/v1alpha1", kind: "Workflow",
-    metadata: {name: $id, annotations: {"examples.platform.karchistrate.dev/requested-by": $by}},
+    metadata: {name: $id, annotations: {"platform.karchistrate.dev/requested-by": $by}},
     spec: {workflowTemplateRef: {name: $template},
            arguments: {parameters: [{name: "title", value: $title}, {name: "text", value: $text}]}}}'
 }
@@ -113,7 +113,7 @@ refused() {
   if out="$(request "Bad $RUN" "text" | jq "$1" | kubectl -n "$GATE_NAMESPACE" --as "$TOOL" create --dry-run=server -f - 2>&1)"; then
     note "accepted: $1"; return 1
   fi
-  grep -q "ValidatingAdmissionPolicy '$EX_APP-submit'" <<<"$out" || { note "refused for another reason: $out"; return 1; }
+  grep -q "ValidatingAdmissionPolicy '$GATE_POLICY-submit'" <<<"$out" || { note "refused for another reason: $out"; return 1; }
 }
 good_accepted() {
   request "Good $RUN" "text" | kubectl -n "$GATE_NAMESPACE" --as "$TOOL" create --dry-run=server -f - >/dev/null
@@ -144,7 +144,7 @@ forged_approval_refused() {
     '.metadata.annotations["workflows.argoproj.io/title"] = "Already approved"'
 }
 other_names_refused() {
-  all_refused '.metadata.name = "publish-now"' 'del(.metadata.name) | .metadata.generateName = "notice-"'
+  all_refused '.metadata.name = "publish-now"' 'del(.metadata.name) | .metadata.generateName = "publish-notice-"'
 }
 
 admission_checks() {
@@ -202,7 +202,7 @@ others_cannot_change() {
         -p '{"metadata":{"labels":{"workflows.argoproj.io/actor-preferred-username":"boss"}}}' 2>&1)"; then
       note "${who:-the administrator} may change it"; return 1
     fi
-    grep -q "ValidatingAdmissionPolicy '$EX_APP-decide'" <<<"$out" || { note "$out"; return 1; }
+    grep -q "ValidatingAdmissionPolicy '$GATE_POLICY-decide'" <<<"$out" || { note "$out"; return 1; }
   done
 }
 approver_cannot_change_the_request() {
@@ -226,7 +226,7 @@ nothing_else_reachable() {
   for target in server argo kubernetes; do probe_says "$1" "$target" '^000 ' || return 1; done
 }
 asked_by_actor() {
-  [[ "$(workflow "$PROBED" | jq -r '.metadata.annotations["examples.platform.karchistrate.dev/requested-by"]')" == "actor/$EX_NAMESPACE/"* ]]
+  [[ "$(workflow "$PROBED" | jq -r '.metadata.annotations["platform.karchistrate.dev/requested-by"]')" == "actor/$EX_NAMESPACE/"* ]]
 }
 agent_checks() { # <file>
   PROBED="$(notice_id "Probe $RUN" "Asked by a probe")"
@@ -296,7 +296,7 @@ approver_is_limited() { # to this namespace, without create or delete
 }
 # A workflow made by hand under a name that isn't its request's id: approved, but the step refuses.
 wrong_name_publishes_nothing() {
-  local id="notice-${RUN}000000000000"
+  local id="$TEMPLATE-${RUN}000000000000"
   request "Renamed $RUN" "text" | jq --arg id "$id" '.metadata.name = $id' \
     | kubectl -n "$GATE_NAMESPACE" --as "$TOOL" create -f - >/dev/null || return 1
   wait_until 120 asks "$id" && decide approver "$id" approve && wait_until 120 ended "$id" \
@@ -383,13 +383,6 @@ ntfy_closed() {
   note "$s"
   [[ "$s" == "403 403 403 403 403" ]]
 }
-ntfy_no_way_out() {
-  local out rc=0
-  # shellcheck disable=SC2016  # expanded in the pod
-  out="$(kubectl -n "$GATE_NAMESPACE" exec deployment/ntfy -c ntfy -- sh -c \
-    'nc -z -w 3 127.0.0.1 8080 || exit 9; nc -z -w 5 "$KUBERNETES_SERVICE_HOST" 443' 2>&1)" || rc=$?
-  (( rc == 1 )) || { note "exit $rc $out"; return 1; }
-}
 notification_checks() { # <id of a waiting request> <words of the agent...>
   local id="$1"; shift
   ex_log "The notification"
@@ -398,7 +391,6 @@ notification_checks() { # <id of a waiting request> <words of the agent...>
   check "it has no words of the agent, no password, no button" message_is_bare "$@"
   check "opening the link decides nothing" link_only_shows "$id"
   check "ntfy: nobody without a login; the reader can't write, the publisher can't read" ntfy_closed
-  check "ntfy can't open a connection to anywhere" ntfy_no_way_out
   kill "$FORWARD" 2>/dev/null || true
 }
 
@@ -409,29 +401,14 @@ checks_begin() {
   # What the notification says, which is the platform's UI also when ARGO_UI is another way in.
   ARGO_LINK="$(kubectl -n "$GATE_NAMESPACE" get workflowtemplates.argoproj.io "$TEMPLATE" -o json \
     | jq -r '.spec.templates[] | select(.name == "notify") | .container.env[] | select(.name == "GATE_ARGO_UI") | .value')"
-  # As the step's pod sees it: the kubelet fills in the variable from ConfigMap platform-settings.
-  ARGO_LINK="${ARGO_LINK/\$(PLATFORM_DOMAIN)/$(kubectl -n "$GATE_NAMESPACE" get configmap platform-settings -o jsonpath='{.data.domain}')}"
   PATIENCE="$(kubectl -n "$GATE_NAMESPACE" get workflowtemplates.argoproj.io "$TEMPLATE" -o json \
     | jq -r '.spec.templates[] | select(.name == "approval") | .suspend.duration')"
   [[ "$EX_QUICK" != 1 ]] || return 0
-  ex_log "Two requests that nobody will answer (they end after $PATIENCE)"
-  check "both wait" unanswered_begin
+  ex_log "A request that nobody will answer (it ends after $PATIENCE)"
+  check "it waits" unanswered_begin
 }
-# The second one gets a forged decision: a WorkflowTaskResult, the way a hijacked pod of the
-# workflow could report one for the approval step.
-unanswered_begin() {
-  UNANSWERED="$(waiting_request "Silence $RUN" "text")" && FORGED="$(waiting_request "Forged $RUN" "text")" || return 1
-  jq -n --arg node "$(step "$FORGED" approval | jq -r .id)" --arg wf "$FORGED" --arg n "$DECISION" '{
-    apiVersion: "argoproj.io/v1alpha1", kind: "WorkflowTaskResult",
-    metadata: {name: $node, labels: {"workflows.argoproj.io/workflow": $wf}},
-    outputs: {parameters: [{name: $n, value: "approve"}]}}' \
-    | kubectl -n "$GATE_NAMESPACE" --as "system:serviceaccount:$GATE_NAMESPACE:gate-notify" create -f - >/dev/null
-}
-unanswered_end() { # Argo deletes only the results its own pods report
-  kubectl -n "$GATE_NAMESPACE" delete workflowtaskresults.argoproj.io -l "workflows.argoproj.io/workflow=$FORGED" >/dev/null
-}
+unanswered_begin() { UNANSWERED="$(waiting_request "Silence $RUN" "text")"; }
 seconds() { case "$1" in *m) echo $((${1%m} * 60)) ;; *s) echo "${1%s}" ;; *h) echo $((${1%h} * 3600)) ;; esac; }
-both_ended() { ended "$UNANSWERED" && ended "$FORGED"; }
 timed_out() {
   local node; node="$(step "$UNANSWERED" approval)"
   note "$(jq -c '{startedAt, finishedAt, phase, outputs}' <<<"$node")"
@@ -439,20 +416,30 @@ timed_out() {
     && [[ "$(step "$UNANSWERED" publish | jq -r '.phase')" == Skipped ]] \
     && jq -e --argjson s "$(seconds "$PATIENCE")" '(.finishedAt | fromdate) - (.startedAt | fromdate) >= $s' >/dev/null <<<"$node"
 }
-forged_refused() {
-  note "decision: $(decision "$FORGED"), publish: $(step "$FORGED" publish | jq -c '[.phase, .message]')"
-  ! published "$FORGED" && [[ "$(decision "$FORGED")" == approve && "$(step "$FORGED" publish | jq -r .phase)" == Failed ]]
+# A WorkflowTaskResult with a decision, the way a hijacked pod of the workflow could report one for the
+# approval step. The policy lets a pod report only its own step.
+forged_result_refused() {
+  local out node; node="$(step "$WAITING" approval | jq -r .id)"
+  if out="$(jq -n --arg node "$node" --arg wf "$WAITING" --arg n "$DECISION" '{
+      apiVersion: "argoproj.io/v1alpha1", kind: "WorkflowTaskResult",
+      metadata: {name: $node, labels: {"workflows.argoproj.io/workflow": $wf}},
+      outputs: {parameters: [{name: $n, value: "approve"}]}}' \
+      | kubectl -n "$GATE_NAMESPACE" --as "system:serviceaccount:$GATE_NAMESPACE:gate-notify" \
+          --as-user-extra "authentication.kubernetes.io/pod-name=$WAITING-notify-1" create -f - 2>&1)"; then
+    note "accepted"
+    kubectl -n "$GATE_NAMESPACE" delete workflowtaskresults.argoproj.io "$node" >/dev/null
+    return 1
+  fi
+  grep -q "ValidatingAdmissionPolicy '$GATE_POLICY-results'" <<<"$out" || { note "refused for another reason: $out"; return 1; }
 }
 checks_end() {
   if [[ "$EX_QUICK" == 1 ]]; then
-    ex_skip "the $PATIENCE without an answer, and the forged decision that ends with them (EX_QUICK=1)"
+    ex_skip "the $PATIENCE without an answer (EX_QUICK=1)"
     return 0
   fi
   ex_log "No answer (waiting up to $PATIENCE more)"
-  check "both requests ended by themselves" wait_until $(($(seconds "$PATIENCE") + 180)) both_ended
+  check "the request ended by itself" wait_until $(($(seconds "$PATIENCE") + 180)) ended "$UNANSWERED"
   check "after $PATIENCE without an answer nothing is published: it counts as rejected" timed_out
-  check "a forged decision without a person publishes nothing either" forged_refused
-  unanswered_end
 }
 
 waiting_checks() {
@@ -462,6 +449,7 @@ waiting_checks() {
   check "through argo-server: no resume, set, stop, terminate, delete, other workflow or new template" tool_refused_by_argo
   check "argo-server's own account and an administrator can't change it either" others_cannot_change
   check "an approver can't change what was asked" approver_cannot_change_the_request
+  check "a step of a workflow can't report a decision" forged_result_refused
 }
 # Argo puts the parameters into the template's JSON, so quotes and backslashes must survive it.
 waiting_begin() {

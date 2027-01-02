@@ -10,7 +10,9 @@
 #   EX_REPO_URL           the Git URL Argo CD syncs from
 #   EX_REVISION           branch/tag/SHA to sync (default: see ex_revision)
 #   EX_ARGOCD_NAMESPACE   argocd
-#   EX_ARGOCD_PROJECT     AppProject for examples (examples)
+#   EX_TENANT             the platform's tenant that the examples are (examples): tenant.sh
+#   EX_ARGOCD_PROJECT     the AppProject: tenant-<tenant>. For an example that isn't a unit of the tenant
+#                         yet (07 and 11), the old one (examples)
 #   EX_TIMEOUT            seconds to wait for sync/deletion (300)
 #   EX_QUICK              1: verify.sh skips what only waits for a long time
 #                         (08-approval-gate's 30 minutes) and says so (0)
@@ -36,7 +38,7 @@ EX_NAME_LABEL="$EX_LABEL_DOMAIN/name"
 : "${EX_REPO_URL:=https://github.com/karchistrate/karchistrate-workloads.git}"
 : "${EX_REVISION:=}"
 : "${EX_ARGOCD_NAMESPACE:=argocd}"
-: "${EX_ARGOCD_PROJECT:=examples}"
+: "${EX_TENANT:=examples}"
 : "${EX_ROOT_APP:=kind-applicationsets}"
 : "${EX_PIN_ANNOTATION:=platform.karchistrate.dev/live-verify}"
 : "${EX_DESTINATION_SERVER:=https://kubernetes.default.svc}"
@@ -98,14 +100,25 @@ ex_settings() {
 # For what kubectl applies. What Argo CD deploys gets the domain from ex_app_options (argocd.sh).
 ex_fill() { sed "s|\${settings\.domain}|$EX_DOMAIN|g" "$1"; }
 
-# ex_init <example-dir>: sets EX_NAME (NN-name), EX_NAMESPACE and EX_APP (ex-NN-name), and the
-# platform's settings (ex_settings).
+# ex_init <example-dir>: sets EX_NAME (NN-name), EX_NAMESPACE (ex-NN-name), EX_APP (its Argo CD
+# Application), and the platform's settings (ex_settings). Names outside of Argo CD, like those of
+# its users in Keycloak, begin with EX_NAMESPACE.
 ex_init() {
   EX_DIR="$(cd "$1" && pwd)"
   EX_NAME="$(basename "$EX_DIR")"
   [[ "$EX_NAME" =~ ^[0-9]{2}-[a-z0-9-]+$ ]] || ex_die "example folder '$EX_NAME' must be named <NN>-<name>."
   EX_NAMESPACE="ex-$EX_NAME"
-  EX_APP="ex-$EX_NAME"
+  # An example without a folder manifests/ is the tenant's (tenant.sh).
+  # shellcheck disable=SC2034 # tenant.sh uses EX_UNITS
+  if [[ ! -d "$EX_DIR/manifests" ]]; then
+    EX_APP="$EX_TENANT-$EX_NAME"
+    : "${EX_ARGOCD_PROJECT:=tenant-$EX_TENANT}"
+    EX_UNITS=("$EX_NAME")
+  else
+    EX_APP="ex-$EX_NAME"
+    : "${EX_ARGOCD_PROJECT:=examples}"
+    EX_UNITS=()
+  fi
   EX_SELECTOR="$EX_NAME_LABEL=$EX_NAME"
   export EX_DIR EX_NAME EX_NAMESPACE EX_APP EX_SELECTOR
   ex_settings

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pin the images of a unit or example: compute each image's inputs tag at HEAD,
-# wait until the images workflow has pushed it, and write its digest into
-# <dir>/manifests/kustomization.yaml (kustomize `images:` with `digest:`).
+# wait until the images workflow has pushed it, and write its digest into the files that
+# `pins` in images.yaml names. Without `pins`, into <dir>/manifests/kustomization.yaml
+# (kustomize `images:` with `digest:`).
 # Commit the result: CI's `images` check requires it (docs/adr/0002-workload-images.md).
 #
 #   scripts/images/pin.sh examples/11-kafka-markets [--no-wait]
@@ -15,7 +16,6 @@ wait=1; [[ "${2:-}" == "--no-wait" ]] && wait=0
 file="$dir/images.yaml"
 kust="$dir/manifests/kustomization.yaml"
 [[ -f "$file" ]] || img_die "$file not found."
-[[ -f "$kust" ]] || img_die "$kust not found."
 command -v yq >/dev/null || img_die "yq is required."
 
 while IFS= read -r name; do
@@ -35,7 +35,13 @@ while IFS= read -r name; do
     echo "    waiting for the images workflow to push $tag ..." >&2
     sleep 30
   done
-  REPO="$repo" DIGEST="$digest" yq -i '
-    .images = ((.images // []) | map(select(.name != strenv(REPO))) + [{"name": strenv(REPO), "digest": strenv(DIGEST)}])' "$kust"
+  mapfile -t pins < <(img_pins "$file" "$name")
+  if (( ${#pins[@]} )); then
+    sed -i -E "s#$repo(@sha256:[0-9a-f]{64})?#$repo@$digest#" "${pins[@]/#/$IMG_ROOT/}"
+  else
+    [[ -f "$kust" ]] || img_die "$kust not found, and '$name' has no \`pins\`."
+    REPO="$repo" DIGEST="$digest" yq -i '
+      .images = ((.images // []) | map(select(.name != strenv(REPO))) + [{"name": strenv(REPO), "digest": strenv(DIGEST)}])' "$kust"
+  fi
   echo "    pinned $repo@$digest" >&2
 done < <(img_names "$file")

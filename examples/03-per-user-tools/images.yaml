@@ -1,6 +1,6 @@
 # Images built from this example (docs/adr/0002-workload-images.md).
-# tag = inputs-<sha256 of the Git tree hashes of `inputs`>[:12]; the manifests pin
-# the digest (scripts/images/pin.sh examples/03-per-user-tools).
+# tag = inputs-<sha256 of the Git tree hashes of `inputs`>[:12]; the files in
+# `pins` have the digest (scripts/images/pin.sh examples/03-per-user-tools).
 images:
   - name: team-notes
     repository: ghcr.io/karchistrate/workloads/examples/03-per-user-tools/team-notes
@@ -9,3 +9,5 @@ images:
     inputs:
       - examples/03-per-user-tools/team-notes
       - examples/03-per-user-tools/Dockerfile
+    pins:
+      - examples/03-team-notes/deploy/envs/kind/team-notes.yaml

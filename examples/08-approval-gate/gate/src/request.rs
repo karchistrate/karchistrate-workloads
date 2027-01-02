@@ -3,6 +3,8 @@
 
 use sha2::{Digest, Sha256};
 
+use crate::workflow::TEMPLATE;
+
 pub const MAX_TITLE_CHARS: usize = 80;
 pub const MAX_TEXT_CHARS: usize = 500;
 
@@ -30,7 +32,7 @@ impl Notice {
         &self.text
     }
 
-    /// `notice-` and 80 bits of a hash over both values. The length keeps
+    /// The WorkflowTemplate's name, as the platform's admission policy wants it, and 80 bits of a hash over both values. The length keeps
     /// ("ab", "c") and ("a", "bc") apart.
     pub fn id(&self) -> String {
         let mut hash = Sha256::new();
@@ -41,7 +43,7 @@ impl Notice {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect();
-        format!("notice-{hex}")
+        format!("{TEMPLATE}-{hex}")
     }
 }
 
@@ -76,6 +78,8 @@ fn invisible(c: char) -> bool {
 mod tests {
     use super::*;
 
+    const PREFIX: &str = "publish-notice-";
+
     #[test]
     fn the_id_depends_on_the_content_and_nothing_else() {
         let id = |title, text| Notice::new(title, text).unwrap().id();
@@ -86,9 +90,9 @@ mod tests {
         assert_ne!(id("ab", "c"), id("a", "bc"));
         let id = id("Maintenance", "Tonight");
         // The admission policy requires this form.
-        assert_eq!(id.len(), "notice-".len() + 20);
+        assert_eq!(id.len(), PREFIX.len() + 20);
         assert!(
-            id["notice-".len()..]
+            id[PREFIX.len()..]
                 .chars()
                 .all(|c| matches!(c, '0'..='9' | 'a'..='f'))
         );

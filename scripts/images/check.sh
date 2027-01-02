@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI gate for workload images (docs/adr/0002-workload-images.md):
 #   1. every path a Dockerfile COPYs from the build context is an input in images.yaml;
-#   2. <dir>/manifests/kustomization.yaml pins each image by digest, and that digest is
+#   2. each image is pinned by digest (images.yaml `pins`, or manifests/kustomization.yaml), and that is
 #      the digest of the image's current inputs tag in the registry.
 # The fix for 2 is `scripts/images/pin.sh <dir>` (after the images workflow ran).
 set -euo pipefail
@@ -39,11 +39,11 @@ while IFS= read -r file; do
     done < <(grep -E '^COPY ' "$dockerfile" | grep -v -- '--from=')
     tag="$(img_tag "$file" "$name")"
     want="$(img_digest "$repo:$tag")"
-    have="$(img_pinned "$dir" "$repo")"
+    have="$(img_pinned "$file" "$name")"
     if [[ -z "$want" ]]; then
       fail "$name: $repo:$tag is not in the registry yet (wait for the images workflow, then run scripts/images/pin.sh $rel)"
     elif [[ "$have" != "$want" ]]; then
-      fail "$name: $rel/manifests pins '${have:-nothing}', the inputs tag $tag is $want (run scripts/images/pin.sh $rel)"
+      fail "$name: $rel pins '${have:-nothing}', the inputs tag $tag is $want (run scripts/images/pin.sh $rel)"
     else
       echo "  ok   $repo@$want ($tag)" >&2
     fi
