@@ -10,7 +10,7 @@ This file is the operating manual.
    only changes through a PR that passes the `ci-ok` check ([.github/rulesets/](.github/rulesets/README.md)).
 2. **Never write a secret into the repo.** No placeholder passwords either: `deploy.sh` generates
    what an example needs.
-3. **Every unit ships `kind`, `dev` and `prod` overlays** from its first PR (`deploy/envs/<env>/`). Never hard-code
+3. **Every unit ships `kind`, `dev` and `prod` overlays** from its first PR (`deploy/envs/<env>/`). Those in `examples/` are only for kind. Never hard-code
    kind-only values (`rustfs`, `ghcr.io`) outside an env overlay, and no domain anywhere: also examples take it from the
    deployed platform ([examples/README.md](examples/README.md#the-platforms-domain)), and `scripts/lint.sh` fails on one. A kind-only mechanism
    needs a named EKS analog in its README.
@@ -22,16 +22,23 @@ This file is the operating manual.
 
 ## Examples (`examples/`)
 
-Each `examples/<NN-name>/` has `deploy.sh`, `verify.sh`, `teardown.sh`, `README.md`, `prereq/` (admin-applied) and
-`manifests/` (synced by an Argo CD Application `ex-<NN-name>` in the `examples` AppProject). The scripts source
-`examples/_lib/`:
+The examples are the tenant `examples` of the platform ([The tenant](examples/README.md#the-tenant)). Each
+`examples/<NN-name>/` has `deploy.sh`, `verify.sh`, `teardown.sh` and `README.md`. What Argo CD deploys is a unit,
+`examples/<unit>/deploy/envs/kind/` (Application `examples-<unit>`, namespace `ex-<unit>`). The example itself is one, and its tool
+server is another, in a folder without scripts. Only `07` and `11` still have `prereq/` (admin-applied) and `manifests/`, until
+platform Step E.9b.
+
+**A new example or unit** needs its namespace, and what else it may do, in
+[`examples/_tenants/kind/examples/tenant.yaml`](examples/_tenants/kind/examples/tenant.yaml). Use the platform's golden-path charts where
+they fit. The scripts source `examples/_lib/`:
 
 | File | Provides |
 |---|---|
 | `config.sh` | settings (label domain, repo URL, revision, allowed contexts), logging, `ex_init` |
 | `guard.sh` | `ex_guard`: refuse unless the kube context is an allow-listed kind cluster |
 | `lock.sh` | the cluster's lock: a Lease that one session or one `verify-all.sh` run holds; `ex_guard` refuses everybody else |
-| `argocd.sh` | repo credential, `ex_app_apply` / `ex_app_wait` / `ex_app_delete` |
+| `tenant.sh` | the example's units: `ex_tenant_ready`, `ex_units_deploy` / `ex_units_synced` / `ex_units_delete` |
+| `argocd.sh` | the revision to deploy, `ex_app_wait`, `ex_app_expect_refused`; for `07` and `11` also `ex_app_apply` / `ex_app_delete` |
 | `keycloak.sh` | kcadm in the Keycloak pod, realm roles (and their way into tokens), groups, a client's device flow and audience, service-account grants, throwaway users, the platform's realm sync |
 | `oidc.sh` | sign in as a user: the browser path through an oauth2-proxy, the device flow (for a person or scripted), client credentials |
 | `registry.sh` | Agent Registry publish and unpublish (checks every entry's status, not only HTTP 200), leftover check |
@@ -41,8 +48,9 @@ Each `examples/<NN-name>/` has `deploy.sh`, `verify.sh`, `teardown.sh`, `README.
 | `substrate.sh` | read-only `kubectl ate` as `substrate-admin` (short-lived token); an Agent's actors, templates and tags |
 | `leftovers.sh` | `ex_leftovers`: no labelled object may survive teardown |
 
-Rules: namespaces are `ex-<NN-name>`; every object carries the label `examples.platform.karchistrate.dev/name=<NN-name>`
-(the domain comes from `config.sh`); `deploy.sh` and `teardown.sh` are idempotent; `verify.sh` has positive **and**
+Rules: what a script makes carries the label `examples.platform.karchistrate.dev/name=<NN-name>` (the domain comes from `config.sh`);
+with `pipefail`, the last command of a pipe reads all of its input (`sed -n 1p`, not `head -1`; `grep … >/dev/null`, not `grep -q`),
+or the script can end with 141; `deploy.sh` and `teardown.sh` are idempotent; `verify.sh` has positive **and**
 negative checks; `teardown.sh` ends with the leftover check.
 
 ## Validate before you hand back
@@ -56,7 +64,8 @@ scripts/rust.sh                    # every Cargo workspace: fmt, clippy, tests, 
 
 Images ([ADR 0002](docs/adr/0002-workload-images.md)): a unit's `images.yaml` lists each image's input paths. A push
 builds them (`.github/workflows/images.yml`, native amd64 + arm64, tag `inputs-<hash>`); then
-`scripts/images/pin.sh <dir>` writes the digest into `<dir>/manifests/kustomization.yaml`. Commit the pin: CI's
+`scripts/images/pin.sh <dir>` writes the digest into the files that `pins` in `images.yaml` lists, or else into
+`<dir>/manifests/kustomization.yaml`. Commit the pin: CI's
 `images` job (`scripts/images/check.sh`) fails until it matches the inputs, and when a Dockerfile `COPY`s a path
 that isn't an input.
 

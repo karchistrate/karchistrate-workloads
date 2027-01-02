@@ -9,11 +9,14 @@ Pattern A):
 
 | Where | What it checks | `verify.sh` shows |
 |---|---|---|
-| [agent.yaml](manifests/agent.yaml) `tokenPassthrough` | the user's token is the only credential | the gateway and the server see Alice or Bob, not the agent |
+| [agent.yaml](deploy/envs/kind/agent.yaml) `tokenPassthrough` | the user's token is the only credential | the gateway and the server see Alice or Bob, not the agent |
 | Gateway-wide policy `keycloak-jwt` (platform) | a valid token of realm `platform` | no token: 401 |
-| [gateway.yaml](manifests/gateway.yaml) `team-notes-access` | one of the example's realm roles | Bob: 403 on every request |
-| [gateway.yaml](manifests/gateway.yaml) `team-notes-tools` | one realm role per capability | Alice, a reader, isn't offered `add_note`, and calling it is refused (400, `-32602`) |
-| [team-notes.yaml](manifests/team-notes.yaml) NetworkPolicy | only the agentgateway proxy may connect | a pod in the same namespace times out |
+| [gateway.yaml](../03-team-notes/deploy/envs/kind/gateway.yaml) `team-notes-access` | one of the example's realm roles | Bob: 403 on every request |
+| [gateway.yaml](../03-team-notes/deploy/envs/kind/gateway.yaml) `team-notes-tools` | one realm role per capability | Alice, a reader, isn't offered `add_note`, and calling it is refused (400, `-32602`) |
+| [team-notes.yaml](../03-team-notes/deploy/envs/kind/team-notes.yaml) NetworkPolicy | only the agentgateway proxy may connect | a pod in the agent's namespace times out |
+
+The example is two units of the tenant: `03-per-user-tools`, the agent, and [`03-team-notes`](../03-team-notes/), the server. Both are plain
+manifests, because the platform's charts 0.1.0 have no agent that forwards the user's token, and no MCP route for users.
 
 [02-mcp-actor-jwt](../02-mcp-actor-jwt/) is the counterpart: there the **agent's** identity decides, so every user gets
 the same tools.
@@ -24,6 +27,8 @@ flowchart LR
   bob[bob<br/>kagent-users] -->|A2A + his token| ctrl
   subgraph ns [namespace ex-03-per-user-tools]
     actor[team-notes-agent<br/>one session actor per conversation]
+  end
+  subgraph nss [namespace ex-03-team-notes]
     srv[team-notes<br/>whoami, list_notes, add_note]
   end
   ctrl --> actor
@@ -34,17 +39,16 @@ flowchart LR
 ## Run
 
 ```bash
-examples/03-per-user-tools/deploy.sh     # Application, realm roles and groups, two throwaway users
+examples/03-per-user-tools/deploy.sh     # both units, two throwaway users
 examples/03-per-user-tools/verify.sh     # positive + negative checks (a few minutes)
 examples/03-per-user-tools/teardown.sh   # sessions first, then everything else; zero leftovers
 ```
 
 Needs, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
-`scripts/prereqs/install-kubectl-ate.sh`, for the teardown) and `curl`. The platform must own the namespace
-`ex-03-per-user-tools` as a kagent agent namespace (kagent README §3).
+`scripts/prereqs/install-kubectl-ate.sh`, for the teardown) and `curl`.
 
 To try it as yourself in the kagent UI, add your own Keycloak user to the group `ex-03-per-user-tools-readers` or
-`-writers`, sign in again and ask `team-notes-agent` about the notes. Teardown deletes both groups and roles.
+`-writers`, sign in again and ask `team-notes-agent` about the notes. The groups stay after a teardown.
 It can't delete your own sessions with this agent, so delete those in the UI first.
 
 ## Roles, groups and the token
@@ -55,10 +59,9 @@ It can't delete your own sessions with this agent, so delete those in the UI fir
 | `ex-03-per-user-tools-writers` | `ex-03-per-user-tools-writer` | the same and `add_note` |
 | neither (bob) | | none: 403 |
 
-* **A new realm role doesn't reach the token by itself.** Operator-created clients such as `kagent` have
-  `fullScopeAllowed=false`. Unless the role is mapped to the client, it is missing from the `groups` claim of its
-  tokens, and everyone gets a 403. `deploy.sh` adds the mapping to `kagent` (`ex_kc_role_to_token`), so no other
-  client gets the role.
+* **The roles and groups come from the tenant's [document](../_tenants/kind/examples/tenant.yaml)** (`grants.keycloak`), and the platform
+  makes them. It also maps the tenant's roles to the client `kagent`: without that, a role is missing from the `groups` claim
+  of its tokens, because clients that the Keycloak operator makes have `fullScopeAllowed=false`, and everyone gets a 403.
 * **A change counts from the next token.** `verify.sh` makes Alice a writer and takes it back, signing her in again each
   time. A token she already has keeps its rights until it expires (Keycloak's default: 5 minutes).
 
@@ -93,8 +96,8 @@ same origin. This agent therefore can't also use the `actorJwt` servers on agent
 ```text
 ==> Setup
   ok   Keycloak user ex-03-per-user-tools-alice not in group ex-03-per-user-tools-writers
-  ok   Application ex-03-per-user-tools is Synced/Healthy in project examples
-  ok   the server, its route, policies and the Agent are tracked by ex-03-per-user-tools
+  ok   both Applications are Synced/Healthy in project tenant-examples
+  ok   the server, its route, policies and the Agent are tracked by their Applications
   ok   agentgateway accepted the route, the backend and both policies
   ok   Agent ex-03-per-user-tools/team-notes-agent is Ready (golden snapshot taken)
     {"preferred_username":"ex-03-per-user-tools-alice","aud":"kagent","groups":["kagent-user","ex-03-per-user-tools-r…
@@ -151,6 +154,4 @@ same origin. This agent therefore can't also use the `actorJwt` servers on agent
 
 ## kind ↔ EKS
 
-Nothing here is kind-only except the image registry, the worker image's mirror and the issuer in the platform's Gateway
-policy. On EKS, the users and their groups come from the corporate identity provider behind Keycloak. Tenant grants
-(platform Phase 1) replace the admin-applied prereqs and the kcadm calls.
+Nothing here is kind-only except the overlay and the issuer in the platform's Gateway policy. On EKS, the users and their groups come from the corporate identity provider behind Keycloak.

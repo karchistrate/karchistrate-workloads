@@ -51,8 +51,8 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
 * **Needs**, beyond the [examples prerequisites](../README.md#run-one): `kubectl-ate` (platform
   `scripts/prereqs/install-kubectl-ate.sh`), `curl` and `yq` (v4). `curl` must trust the edge certificate (platform
   `use-cluster.sh trust-ca`).
-* **Platform grants:** the namespace `ex-04-registry` as a kagent agent namespace (kagent README §3), and its atespace
-  in policy `agentregistry-mcp-actors` (Agent Registry README §7). `deploy.sh` checks both.
+* **The platform** has to list the atespace `ex-04-registry` in policy `agentregistry-mcp-actors` (Agent Registry README §7). A tenant's
+  document has no field for it. `deploy.sh` checks it.
 * The throwaway user works as in [01-hello-agent](../01-hello-agent/README.md#run), with group `agentregistry-users`
   added. It can't publish.
 
@@ -74,8 +74,8 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
 
 ```text
 ==> Argo CD
-  ok   Application ex-04-registry is Synced/Healthy in project examples
-  ok   the Agent and its MCP server are tracked by ex-04-registry
+  ok   Application examples-04-registry is Synced/Healthy in project tenant-examples
+  ok   the Agent and its MCP server are tracked by examples-04-registry
 ==> The registry, read by ex-04-registry (agentregistry-user, not a publisher)
   ok   the user signs in at https://agentregistry.<domain>
     MCPServer ex-02-notes-mcp: 200
@@ -121,5 +121,5 @@ examples/04-registry/teardown.sh   # asks you to sign in, unpublishes, then remo
 
 ## kind ↔ EKS
 
-Nothing here is kind-only except the worker image's mirror and the registry's host name. On EKS, CI would publish with
+Nothing here is kind-only except the overlay and the registry's host name. On EKS, CI would publish with
 a service account that has `agentregistry-publisher`, instead of a person.
