@@ -69,7 +69,8 @@ CI fails on a hard-coded domain (`scripts/lint.sh`), and on an example that keep
 ## Run all of them
 
 [`scripts/verify-all.sh`](../scripts/verify-all.sh) runs every check there is, one suite after another: Argo CD's health,
-the Spark and Kafka smoke tests, ClickHouse's checks, then deploy → verify → teardown of every example.
+the Spark and Kafka smoke tests, ClickHouse's checks, OpenSearch's two agents, then deploy → verify → teardown of every
+example.
 
 ```bash
 scripts/verify-all.sh --quick                      # without the 30 minutes that 08-approval-gate waits
@@ -133,7 +134,7 @@ systemctl --user enable --now karchistrate-fresh-run.timer   # every week, Satur
   `kind/scripts/quickstart.sh products` lists the products and profiles.
 * **Which suites:** [`scripts/fresh/needs.map`](../scripts/fresh/needs.map) says which products each one needs. The smallest
   cluster is enough for `argocd` and `00-smoke`. The examples with an agent also need the key of the platform's default
-  provider, `ANTHROPIC_API_KEY` today. The run says what it leaves out.
+  provider, `ANTHROPIC_API_KEY` today, and `opensearch-agents` also needs `OPENAI_API_KEY`. The run says what it leaves out.
 * **It checks the bootstrap too:** no step ended with a warning, every product has its ApplicationSet, and the seeded
   administrator can sign in to Argo CD with Keycloak.
 * **It never touches another cluster.** If this machine has a kind cluster `karchistrate` that it didn't create, it doesn't start.

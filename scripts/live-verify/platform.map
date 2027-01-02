@@ -110,14 +110,14 @@ infrastructure/products/clickhouse/**                  data    clickhouse 11-kaf
 infrastructure/charts/clickhouse-*/**                  refuse  clickhouse 11-kafka-markets
 infrastructure/images/clickhouse/**                    refuse  clickhouse 11-kafka-markets
 
-# --- observability. No suite tests OpenSearch or Jaeger beyond Argo CD's health ---
+# --- search and observability. No suite tests Jaeger or Data Prepper beyond Argo CD's health ---
 infrastructure/environments/kind/monitoring/**         data    clickhouse 11-kafka-markets
 infrastructure/charts/kube-prometheus-stack/**         refuse  clickhouse 11-kafka-markets
 infrastructure/images/monitoring/**                    refuse  clickhouse 11-kafka-markets
-infrastructure/environments/kind/opensearch/**         data    argocd
-infrastructure/products/opensearch/**                  data    argocd
-infrastructure/charts/opensearch-*/**                  refuse  argocd
-infrastructure/images/opensearch*/**                   refuse  argocd
+infrastructure/environments/kind/opensearch/**         data    opensearch-agents
+infrastructure/products/opensearch/**                  data    opensearch-agents
+infrastructure/charts/opensearch-*/**                  refuse  opensearch-agents
+infrastructure/images/opensearch*/**                   refuse  opensearch-agents
 infrastructure/images/data-prepper/**                  pin     argocd
 infrastructure/environments/kind/jaeger/**             pin     argocd
 infrastructure/products/jaeger/**                      pin     argocd
